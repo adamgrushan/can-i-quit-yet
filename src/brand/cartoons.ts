@@ -3,6 +3,11 @@
 // scene is an SVG string with characters and props only, no backdrop: the
 // header's own background plays the wall. Animation classes start with "cz-"
 // and run when the wrapper has the "play" class (see styles.css).
+//
+// Calculate plays a transition from the waiting room: they stand up, shuffle
+// out to their walkers and take them. For YES! the couch flies off; for NOT
+// YET. it slides away left as the office slides in. Then, at --cut, the
+// cartoon cuts to the side view: they cheer, or sulk.
 
 export type HeaderState = "wait" | "yes" | "no";
 
@@ -108,7 +113,7 @@ function him(pose: Pose) {
   s += L("M4,-90 L12,-48 L14,-14", A.pants, 19) + L("M6,-5 L28,-5", A.shoe, 11);
   s += S("M-14,-86 C-22,-118 -12,-158 12,-168 C30,-174 42,-160 40,-142 C38,-122 30,-102 20,-86 Z", A.hisTop);
   for (const [x, y] of [[34, -140], [32, -124], [27, -108]]) s += `<circle cx="${x}" cy="${y}" r="2.2" fill="${INK}"/>`;
-  s += L("M28,-164 L36,-174", A.skin, 11) + hisHead() + walker(64, 100, -114, 0, A.walker);
+  s += `<g class="cz-head cz-head-him">${L("M28,-164 L36,-174", A.skin, 11) + hisHead()}</g>` + walker(64, 100, -114, 0, A.walker);
   return (
     s +
     (pose === "cheer"
@@ -123,7 +128,7 @@ function her(pose: Pose) {
   s += L("M-2,-50 L-6,-13", A.skin2, 9) + L("M-15,-4.5 L-1,-4.5", A.shoe, 9) + L("M6,-50 L12,-13", A.skin2, 9) + L("M6,-4.5 L22,-4.5", A.shoe, 9);
   s += S("M-12,-90 L22,-90 L31,-47 Q8,-41 -21,-47 Z", A.dress);
   s += S("M-13,-86 C-18,-112 -8,-138 12,-146 C26,-151 34,-140 32,-126 C30,-110 26,-98 22,-86 Z", A.herTop);
-  s += L("M24,-144 L30,-152", A.skin2, 9) + herHead() + walker(54, 88, -100, 0, A.walker);
+  s += `<g class="cz-head cz-head-her">${L("M24,-144 L30,-152", A.skin2, 9) + herHead()}</g>` + walker(54, 88, -100, 0, A.walker);
   s += L("M69,-90 Q76,-108 83,-90", INK, 2.5) + S("M64,-90 H88 L86,-72 Q86,-68 82,-68 H70 Q66,-68 66,-72 Z", A.bag) + `<circle cx="76" cy="-87" r="2.2" fill="${A.clasp}"/>`;
   return (
     s +
@@ -139,19 +144,21 @@ function couple(x: number, y: number, sc: number, opt: { pose?: Pose; cls: [stri
   const sh = (cx: number) => `<ellipse cx="${cx}" cy="1" rx="62" ry="5" fill="#000" opacity=".18"/>`;
   return (
     `<g transform="translate(${x} ${y}) scale(${sc})">` +
-    `<g>${sh(40)}<g class="cz-fig ${c1}"><g>${him(opt.pose)}</g></g></g>` +
-    `<g transform="translate(150 0)">${sh(36)}<g class="cz-fig ${c2}"><g>${her(opt.pose)}</g></g></g>` +
+    `<g>${sh(40)}<g class="cz-fig ${c1}"><g class="cz-body">${him(opt.pose)}</g></g></g>` +
+    `<g transform="translate(150 0)">${sh(36)}<g class="cz-fig ${c2}"><g class="cz-body">${her(opt.pose)}</g></g></g>` +
     `</g>`
   );
 }
 
-/* ---- Front view (sitting), seat at y=0 ---- */
+/* ---- Front view (sitting), seat at y=0 ----
+   To stand up, everything above the legs (.cz-up) rises 30 and the legs
+   (.cz-legs) stretch from the feet by --leg to meet it. */
 
 function himSeated() {
   let s =
-    L("M-11,8 L-12,52", A.pants, 17) +
-    L("M11,8 L12,52", A.pants, 17) +
+    `<g class="cz-legs" style="--leg:1.55">${L("M-11,8 L-12,52", A.pants, 17) + L("M11,8 L12,52", A.pants, 17)}</g>` +
     `<ellipse cx="-14" cy="57" rx="12" ry="6.5" fill="${A.shoe}" stroke="${INK}" stroke-width="4.8"/><ellipse cx="14" cy="57" rx="12" ry="6.5" fill="${A.shoe}" stroke="${INK}" stroke-width="4.8"/>` +
+    `<g class="cz-up">` +
     S("M-27,-14 H27 Q31,-14 31,-8 V8 Q31,14 25,14 H-25 Q-31,14 -31,8 V-8 Q-31,-14 -27,-14 Z", A.pants) +
     S("M-28,-12 C-32,-50 -26,-76 0,-80 C26,-76 32,-50 28,-12 Z", A.hisTop) +
     S("M-9,-79 L0,-63 L9,-79 Z", "#fff");
@@ -173,14 +180,14 @@ function himSeated() {
     C(0, -100, 5.5, A.nose) +
     S("M-13,-92 Q-6,-98 0,-95 Q6,-98 13,-92 Q6,-88 0,-91 Q-6,-88 -13,-92 Z", A.hair) +
     line("M-4,-85 Q0,-83 4,-85", INK, 2);
-  return s + `<g class="cz-peek">${head}</g>`;
+  return s + `<g class="cz-peek">${head}</g></g>`;
 }
 
 function herSeated() {
   let s =
-    L("M-10,10 L-11,50", A.skin2, 11) +
-    L("M10,10 L11,50", A.skin2, 11) +
+    `<g class="cz-legs" style="--leg:1.5">${L("M-10,10 L-11,50", A.skin2, 11) + L("M10,10 L11,50", A.skin2, 11)}</g>` +
     `<ellipse cx="-12" cy="55" rx="10" ry="6" fill="${A.shoe}" stroke="${INK}" stroke-width="4.8"/><ellipse cx="12" cy="55" rx="10" ry="6" fill="${A.shoe}" stroke="${INK}" stroke-width="4.8"/>` +
+    `<g class="cz-up">` +
     S("M-30,-16 H30 L34,14 Q0,20 -34,14 Z", A.dress) +
     S("M-25,-14 C-28,-46 -23,-68 0,-72 C23,-68 28,-46 25,-14 Z", A.herTop);
   for (let t = -3; t <= 3; t++) s += `<circle cx="${t * 3.6}" cy="${-62 - t * t * 0.9}" r="2" fill="#fff" stroke="${INK}" stroke-width="1"/>`;
@@ -202,7 +209,7 @@ function herSeated() {
     `<circle cx="-12" cy="-86" r="3.6" fill="${A.blush}" opacity=".6"/><circle cx="12" cy="-86" r="3.6" fill="${A.blush}" opacity=".6"/>` +
     C(0, -89, 4, A.nose2) +
     line("M-5,-81 Q0,-77 5,-81", INK, 1.8);
-  return s + `<g class="cz-peek cz-b">${head}</g>`;
+  return s + `<g class="cz-peek cz-b">${head}</g></g>`;
 }
 
 function walkerFront(x0: number, x1: number, top: number) {
@@ -222,20 +229,64 @@ function walkerFront(x0: number, x1: number, top: number) {
 
 /* ---- Scenes ---- */
 
+/** Crop of each scene's drawing, bottom-aligned on the header's edge. */
+const CROP: Record<HeaderState, string> = { wait: "10 62 420 201", yes: "18 88 276 181", no: "15 28 425 241" };
+
+/**
+ * Every scene shows in the waiting room's crop, so the transition runs in one
+ * picture. This places a scene drawn for another crop so it shows where and
+ * how big it did in its own crop, in the header's 200 x 110 box.
+ */
+function reframe(state: HeaderState) {
+  const [x, y, w, h] = CROP[state].split(" ").map(Number);
+  const [wx, wy, ww, wh] = CROP.wait.split(" ").map(Number);
+  const boxW = 200, boxH = 110;
+  const s0 = Math.min(boxW / ww, boxH / wh);
+  const s1 = Math.min(boxW / w, boxH / h);
+  const k = s1 / s0;
+  const tx = wx + ((boxW - w * s1) / 2 - (boxW - ww * s0) / 2 - x * s1) / s0;
+  const ty = wy + wh - (y + h) * k;
+  return `translate(${tx.toFixed(2)} ${ty.toFixed(2)}) scale(${k.toFixed(4)})`;
+}
+
+function couch() {
+  const c = "#ffd23f";
+  return (
+    `<rect x="92" y="128" width="256" height="86" rx="18" fill="${c}" stroke="${INK}" stroke-width="3.5"/><path d="M220,138 V204" stroke="${INK}" stroke-width="2.5"/>` +
+    `<rect x="88" y="196" width="264" height="38" rx="10" fill="${c}" stroke="${INK}" stroke-width="3.5"/><path d="M100,234 V256 M340,234 V256" stroke="${INK}" stroke-width="6" stroke-linecap="round"/>` +
+    `<rect x="70" y="158" width="38" height="84" rx="16" fill="${c}" stroke="${INK}" stroke-width="3.5"/><rect x="332" y="158" width="38" height="84" rx="16" fill="${c}" stroke="${INK}" stroke-width="3.5"/>`
+  );
+}
+
 /** Waiting room: on the couch, walkers parked at each side. They glance around. */
 function waitScene() {
-  const couch = "#ffd23f";
   return (
     walkerFront(20, 60, 172) +
     walkerFront(380, 420, 172) +
-    `<rect x="92" y="128" width="256" height="86" rx="18" fill="${couch}" stroke="${INK}" stroke-width="3.5"/><path d="M220,138 V204" stroke="${INK}" stroke-width="2.5"/>` +
-    `<rect x="88" y="196" width="264" height="38" rx="10" fill="${couch}" stroke="${INK}" stroke-width="3.5"/><path d="M100,234 V256 M340,234 V256" stroke="${INK}" stroke-width="6" stroke-linecap="round"/>` +
-    `<rect x="70" y="158" width="38" height="84" rx="16" fill="${couch}" stroke="${INK}" stroke-width="3.5"/><rect x="332" y="158" width="38" height="84" rx="16" fill="${couch}" stroke="${INK}" stroke-width="3.5"/>` +
+    couch() +
     `<g transform="translate(168 200)">${himSeated()}</g><g transform="translate(272 200)">${herSeated()}</g>`
   );
 }
 
-/** Yes: confetti falls and they dance. */
+/**
+ * The waiting room as Calculate is pressed: they stand up, shuffle out to
+ * their walkers (dx) and take them, then walk on with them (dx2) for d2
+ * seconds from t2. The couch leaves by its class. All of it fades at --cut.
+ */
+function leaving(couchCls: string, walkOn: [number, number], t2: number, d2: number) {
+  const person = (seatX: number, dx: number, dx2: number, figure: string, w0: number) =>
+    `<g class="cz-in" style="--dx:${dx2}px;--t2:${t2}s;--d2:${d2}s">` +
+    `<g transform="translate(${seatX} 200)"><g class="cz-out" style="--dx:${dx}px">${figure}</g></g>` +
+    `<g class="cz-grab">${walkerFront(w0, w0 + 40, 172)}</g></g>`;
+  return (
+    `<g class="cz-from"><g class="${couchCls}">${couch()}</g>` +
+    person(168, -128, walkOn[0], himSeated(), 20) +
+    person(272, 128, walkOn[1], herSeated(), 380) +
+    `</g>`
+  );
+}
+
+/** Yes: the couch flies off, then confetti falls and they dance. */
 function yesScene() {
   let seed = 11;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -246,34 +297,46 @@ function yesScene() {
     const x = x0 + rnd() * xw, y = y0 + rnd() * yh, a = rnd() * 180;
     cf += `<rect class="cz-cf" x="${x.toFixed(0)}" y="${y.toFixed(0)}" width="9" height="15" rx="1.5" fill="${cols[i % 6]}" stroke="${INK}" stroke-width="2" transform="rotate(${a.toFixed(0)} ${(x + 4).toFixed(0)} ${(y + 7).toFixed(0)})" style="--d:${(rnd() * 1.1).toFixed(2)}s;--t:${(2 + rnd() * 0.9).toFixed(2)}s;--r:${(300 + rnd() * 500).toFixed(0)}deg"/>`;
   }
-  return couple(46, 268, 0.82, { pose: "cheer", cls: ["cz-dance", "cz-dance cz-b"] }) + `<g>${cf}</g>`;
+  return (
+    leaving("cz-fly", [70, -135], 1.9, 0.55) +
+    `<g transform="${reframe("yes")}"><g class="cz-to">` +
+    couple(46, 268, 0.82, { pose: "cheer", cls: ["cz-dance", "cz-dance cz-b"] }) +
+    `<g>${cf}</g></g></g>`
+  );
 }
 
-/** Not yet: they droop at the office, the monitor's chart goes down and the clock ticks. */
+/**
+ * Not yet: the couch slides off as the office slides in. Then the monitor's
+ * chart goes down, the clock ticks, and they sulk: slump, heads hang, sigh.
+ */
 function noScene() {
-  let s = `<circle cx="220" cy="62" r="30" fill="#fff" stroke="${INK}" stroke-width="3.5"/>`;
+  let office = `<circle cx="220" cy="62" r="30" fill="#fff" stroke="${INK}" stroke-width="3.5"/>`;
   for (let i = 0; i < 12; i++) {
     const a = (i * Math.PI) / 6;
-    s += `<circle cx="${(220 + 23 * Math.cos(a)).toFixed(1)}" cy="${(62 + 23 * Math.sin(a)).toFixed(1)}" r="1.6" fill="${INK}"/>`;
+    office += `<circle cx="${(220 + 23 * Math.cos(a)).toFixed(1)}" cy="${(62 + 23 * Math.sin(a)).toFixed(1)}" r="1.6" fill="${INK}"/>`;
   }
-  s +=
+  office +=
     `<path d="M220,62 L233,69" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>` +
     `<g transform="translate(220 62)"><g class="cz-tick"><circle r="27" fill="none"/><path d="M0,5 V-22" stroke="#ef4b3c" stroke-width="2.5" stroke-linecap="round"/></g></g>` +
-    `<circle cx="220" cy="62" r="3" fill="${INK}"/>`;
-  s +=
+    `<circle cx="220" cy="62" r="3" fill="${INK}"/>` +
     `<rect x="300" y="176" width="134" height="14" fill="#c98a4e" stroke="${INK}" stroke-width="3"/><path d="M310,190 V262 M424,190 V262" stroke="${INK}" stroke-width="4"/>` +
     `<rect x="340" y="110" width="80" height="54" rx="4" fill="#3ba3e0" stroke="${INK}" stroke-width="3"/><path d="M380,164 V176" stroke="${INK}" stroke-width="4"/>` +
     `<polyline class="cz-line" pathLength="1" points="350,122 364,128 378,125 392,142 410,154" fill="none" stroke="#ef4b3c" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>` +
     `<path d="M308,176 L311,160 H327 L330,176 Z" fill="#ef4b3c" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M319,160 C315,146 305,146 302,156 M319,160 C324,146 334,148 336,158" fill="none" stroke="#2e8b57" stroke-width="3.5" stroke-linecap="round"/>`;
-  return s + couple(40, 268, 0.8, { cls: ["cz-droop", "cz-droop cz-b"] });
+  const frame = reframe("no");
+  return (
+    `<g transform="${frame}"><g class="cz-office">${office}</g></g>` +
+    leaving("cz-away", [25, -210], 1.3, 0.9) +
+    `<g transform="${frame}"><g class="cz-to">${couple(40, 268, 0.8, { cls: ["cz-droop", "cz-droop cz-b"] })}</g></g>`
+  );
 }
 
-/** Crop of each scene that the header shows, bottom-aligned on the header's edge. */
-const VIEWBOX: Record<HeaderState, string> = { wait: "10 62 420 201", yes: "18 88 276 181", no: "15 28 425 241" };
 const SCENE: Record<HeaderState, () => string> = { wait: waitScene, yes: yesScene, no: noScene };
+/** When the transition cuts from the waiting room to the answer's cartoon, in ms. */
+export const CUT_MS: Record<HeaderState, number> = { wait: 0, yes: 2450, no: 2200 };
 
 export function sceneSvg(state: HeaderState) {
-  return `<svg viewBox="${VIEWBOX[state]}" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">${SCENE[state]()}</svg>`;
+  return `<svg viewBox="${CROP.wait}" style="--cut:${CUT_MS[state] / 1000}s" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">${SCENE[state]()}</svg>`;
 }
 
 /** The wordmark's question mark, with a tennis ball for the dot. */

@@ -110,10 +110,11 @@ button {
   padding: 6px 20px 0;
   border-bottom: 3px solid var(--ink);
   /* The cartoon's wall is the brand's halftone dots: yellow while waiting,
-     green for yes, red for not yet. --wall also colors the title's shadow
-     and the "(We)". */
+     green for yes, red for not yet. The dot color is also the title's
+     shadow; the wall color is the "(We)". */
+  /* Dots are solid: the same color they showed as a see-through tint. */
   --wall: var(--sun);
-  --wall-dot: rgba(242, 160, 0, 0.55);
+  --wall-dot: #f8b71c;
   background-color: var(--wall);
   background-image: radial-gradient(var(--wall-dot) 2.3px, transparent 2.8px);
   background-size: 12px 12px;
@@ -121,12 +122,12 @@ button {
 
 .topbar[data-s="yes"] {
   --wall: #7fd35b;
-  --wall-dot: rgba(46, 140, 40, 0.55);
+  --wall-dot: #52ac3f;
 }
 
 .topbar[data-s="no"] {
   --wall: var(--tom);
-  --wall-dot: rgba(160, 25, 15, 0.5);
+  --wall-dot: #c83226;
 }
 
 .cartoon {
@@ -195,7 +196,7 @@ button {
   font-size: clamp(24px, 2.7vw, 38px);
   line-height: 1;
   color: var(--ink);
-  text-shadow: 3px 3px 0 var(--wall);
+  text-shadow: 3px 3px 0 var(--wall-dot);
   white-space: nowrap;
 }
 
@@ -340,20 +341,143 @@ button {
 }
 
 /* ---- Cartoon animations -------------------------------------------------
-   Each plays once when the cartoon gets .play (on Calculate), then holds. */
+   Calculate adds .play. The transition (see cartoons.ts): they stand up
+   (0.1-0.55s), shuffle out to their walkers (0.55-1.25s) and take them; the
+   couch leaves from 1.3s while they walk on; at --cut the waiting room fades
+   into the answer's side view, whose animations start from --cut. With
+   reduced motion, nothing runs and the answer's picture just shows. */
 
 .cz-fig,
-.cz-cf {
+.cz-cf,
+.cz-body,
+.cz-legs,
+.cz-fly {
   transform-box: fill-box;
   transform-origin: 50% 100%;
 }
 
-.cz-cf {
+.cz-cf,
+.cz-fly {
   transform-origin: center;
 }
 
+/* The waiting room shows only during the transition; the answer after it. */
+.cz-from {
+  opacity: 0;
+}
+
+.play .cz-from {
+  animation: cz-fade 0.3s linear var(--cut) both reverse;
+}
+
+.play .cz-to {
+  animation: cz-fade 0.3s linear var(--cut) both;
+}
+
+@keyframes cz-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Standing up: the upper body rises and the legs straighten to meet it. */
+.play .cz-up {
+  animation: cz-rise 0.45s cubic-bezier(0.3, 1.5, 0.5, 1) 0.1s both;
+}
+
+@keyframes cz-rise {
+  to {
+    transform: translateY(-30px);
+  }
+}
+
+.play .cz-legs {
+  animation: cz-stretch 0.45s cubic-bezier(0.3, 1.5, 0.5, 1) 0.1s both;
+}
+
+@keyframes cz-stretch {
+  to {
+    transform: scaleY(var(--leg, 1.5));
+  }
+}
+
+/* Shuffling sideways by --dx, bobbing with each step. Out to the walkers
+   first (.cz-out), then on with them (.cz-in). */
+.play .cz-out {
+  animation: cz-walk 0.7s ease-in-out 0.55s both;
+}
+
+.play .cz-in {
+  animation: cz-walk var(--d2, 0.6s) ease-in-out var(--t2, 1.9s) both;
+}
+
+@keyframes cz-walk {
+  0% {
+    transform: none;
+  }
+  25% {
+    transform: translate(calc(var(--dx) * 0.25), -6px);
+  }
+  50% {
+    transform: translate(calc(var(--dx) * 0.5), 0);
+  }
+  75% {
+    transform: translate(calc(var(--dx) * 0.75), -6px);
+  }
+  100% {
+    transform: translate(var(--dx), 0);
+  }
+}
+
+/* Taking the walker: a little lift as they grab it. */
+.play .cz-grab {
+  animation: cz-grab 0.3s ease-out 1.2s both;
+}
+
+@keyframes cz-grab {
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+/* YES!: the couch winds up and flies off. */
+.play .cz-fly {
+  animation: cz-fly 0.65s cubic-bezier(0.55, -0.45, 0.8, 0.6) 1.3s both;
+}
+
+@keyframes cz-fly {
+  to {
+    transform: translate(60px, -330px) rotate(-35deg) scale(0.4);
+  }
+}
+
+/* NOT YET.: the couch slides off left as the office slides in. */
+.play .cz-away {
+  animation: cz-slide 0.9s ease-in-out 1.3s both reverse;
+}
+
+.play .cz-office {
+  animation: cz-slide-in 0.9s ease-in-out 1.3s both;
+}
+
+@keyframes cz-slide {
+  from {
+    transform: translateX(-480px);
+  }
+}
+
+@keyframes cz-slide-in {
+  from {
+    transform: translateX(480px);
+  }
+}
+
+/* Confetti falls and they dance. */
 .play .cz-cf {
-  animation: cz-fall var(--t, 2.6s) cubic-bezier(0.35, 0.55, 0.6, 1) var(--d, 0s) both;
+  animation: cz-fall var(--t, 2.6s) cubic-bezier(0.35, 0.55, 0.6, 1) calc(var(--cut) + var(--d, 0s)) both;
 }
 
 @keyframes cz-fall {
@@ -366,11 +490,11 @@ button {
 }
 
 .play .cz-dance {
-  animation: cz-dance 0.9s ease-in-out 0.35s 3 both;
+  animation: cz-dance 0.9s ease-in-out calc(var(--cut) + 0.35s) 3 both;
 }
 
 .play .cz-dance.cz-b {
-  animation-delay: 0.6s;
+  animation-delay: calc(var(--cut) + 0.6s);
 }
 
 @keyframes cz-dance {
@@ -387,27 +511,86 @@ button {
   }
 }
 
+/* The sulk: a deep slump with a sag partway, heads hanging, then slow sighs
+   that keep going. */
 .play .cz-droop {
-  animation: cz-droop 1.4s ease-in-out 0.3s both;
+  animation: cz-droop 1.6s ease-in-out calc(var(--cut) + 0.3s) both;
 }
 
 .play .cz-droop.cz-b {
-  animation-delay: 0.5s;
+  animation-delay: calc(var(--cut) + 0.5s);
 }
 
 @keyframes cz-droop {
-  to {
-    transform: translateY(5px) rotate(5deg) scaleY(0.93);
+  0% {
+    transform: none;
+  }
+  45% {
+    transform: translateY(10px) rotate(10deg) scaleY(0.86);
+  }
+  60% {
+    transform: translateY(7px) rotate(8deg) scaleY(0.9);
+  }
+  100% {
+    transform: translateY(13px) rotate(12deg) scaleY(0.83);
   }
 }
 
+.cz-head {
+  transform-box: fill-box;
+}
+
+.cz-head-him {
+  transform-origin: 24% 96%;
+}
+
+.cz-head-her {
+  transform-origin: 32% 100%;
+}
+
+.play .cz-droop .cz-head {
+  animation: cz-hang 1.2s ease-in-out calc(var(--cut) + 0.7s) both;
+}
+
+.play .cz-droop.cz-b .cz-head {
+  animation-delay: calc(var(--cut) + 0.9s);
+}
+
+@keyframes cz-hang {
+  to {
+    transform: rotate(20deg);
+  }
+}
+
+.play .cz-droop > .cz-body {
+  animation: cz-sigh 2.8s ease-in-out calc(var(--cut) + 2.1s) infinite;
+}
+
+.play .cz-droop.cz-b > .cz-body {
+  animation-delay: calc(var(--cut) + 2.6s);
+}
+
+@keyframes cz-sigh {
+  0%,
+  100% {
+    transform: none;
+  }
+  30% {
+    transform: translateY(-5px) scaleY(1.03);
+  }
+  65% {
+    transform: translateY(4px) scaleY(0.95);
+  }
+}
+
+/* The monitor's chart goes down and the clock ticks. */
 .cz-line {
   stroke-dasharray: 1;
   stroke-dashoffset: 0;
 }
 
 .play .cz-line {
-  animation: cz-draw 1.8s ease-in 0.4s both;
+  animation: cz-draw 1.8s ease-in calc(var(--cut) + 0.4s) both;
 }
 
 @keyframes cz-draw {
@@ -422,7 +605,7 @@ button {
 }
 
 .play .cz-tick {
-  animation: cz-tick 6s steps(12) 0.2s both;
+  animation: cz-tick 6s steps(12) calc(var(--cut) + 0.2s) both;
 }
 
 @keyframes cz-tick {

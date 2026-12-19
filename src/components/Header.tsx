@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, type ReactNode } from "react";
-import { questionMarkSvg, sceneSvg, type HeaderState } from "../brand/cartoons";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { CUT_MS, questionMarkSvg, sceneSvg, type HeaderState } from "../brand/cartoons";
 
 const ART_LABEL: Record<HeaderState, string> = {
   wait: "The couple waits on a couch, walkers parked beside them.",
@@ -22,20 +22,34 @@ interface Props {
 
 /**
  * The couple asks the question in a speech balloon. Calculate sits right
- * after it; pressing it swaps the button for YES! or NOT YET. and plays the
- * matching cartoon. The header's background is the cartoon's wall.
+ * after it; pressing it plays the cartoon's walk from the waiting room to
+ * the answer. When it gets there, the header's wall changes color and YES!
+ * or NOT YET. takes the button's place.
  */
 export function Header({ state, run, onCalculate, actions }: Props) {
   const art = useMemo(() => ({ __html: sceneSvg(state) }), [state]);
   const answerRef = useRef<HTMLSpanElement>(null);
+  // What the header shows: the waiting room until the cartoon gets to the answer.
+  const [shown, setShown] = useState<HeaderState>(state);
+
+  useEffect(() => {
+    const instant = state === "wait" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (instant) {
+      setShown(state);
+      return;
+    }
+    setShown("wait");
+    const timer = window.setTimeout(() => setShown(state), CUT_MS[state]);
+    return () => window.clearTimeout(timer);
+  }, [state, run]);
 
   // Keep keyboard focus where the Calculate button was.
   useEffect(() => {
-    if (state !== "wait" && run > 0) answerRef.current?.focus();
-  }, [state, run]);
+    if (shown !== "wait" && run > 0) answerRef.current?.focus();
+  }, [shown, run]);
 
   return (
-    <header className="topbar" data-s={state}>
+    <header className="topbar" data-s={shown}>
       <div
         key={`${state}-${run}`}
         className={state === "wait" ? "cartoon" : "cartoon play"}
@@ -56,9 +70,9 @@ export function Header({ state, run, onCalculate, actions }: Props) {
             <button type="button" className="calculate" onClick={onCalculate}>
               Calculate
             </button>
-          ) : (
-            <span ref={answerRef} tabIndex={-1} className={`answer answer-${state}`}>
-              {ANSWER[state]}
+          ) : shown === "wait" ? null : (
+            <span ref={answerRef} tabIndex={-1} className={`answer answer-${shown}`}>
+              {ANSWER[shown]}
             </span>
           )}
         </span>
