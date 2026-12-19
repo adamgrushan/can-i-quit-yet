@@ -32,7 +32,7 @@ export default function App() {
   const [runs, setRuns] = useState(0);
   const fileRef = useRef<HTMLInputElement>(null);
   // Scenarios mode: a list of scenarios on the far left, stored as changes to
-  // the plan (which is Baseline), compared on one spendable-savings chart.
+  // the plan (which is Baseline), compared on one net worth chart.
   const [mode, setMode] = useState<Mode>("off");
   const [scn, setScn] = useState<ScenarioState>(() => loadScenarios(plan));
   const scenarioMode = mode === "on";
@@ -189,7 +189,6 @@ export default function App() {
             onDelete={(id) => {
               const target = scn.scenarios.find((s) => s.id === id);
               if (!target || target.isBaseline) return;
-              if (!window.confirm(`Delete the scenario "${target.name}"?`)) return;
               updateScenarios((prev) => ({
                 ...prev,
                 scenarios: prev.scenarios.filter((s) => s.id !== id),

@@ -1,5 +1,5 @@
-// Spendable savings (investments and cash, not the home) over time, one line
-// per scenario that's checked in the scenarios rail. One measure across
+// Net worth (everything owned, home included, minus debts) over time, one
+// line per scenario that's checked in the scenarios rail. One measure across
 // scenarios, so they can share a chart; the other charts show one scenario.
 
 import { useMemo, useRef, useState, type PointerEvent } from "react";
@@ -40,7 +40,7 @@ export function ComparisonChart({ scenarios, selectedId, baseline, dollars }: Pr
     () =>
       scenarios.map((s) => ({
         ...s,
-        points: s.projection.rows.map((r) => ({ year: r.year, value: spendable(r, dollars) })),
+        points: s.projection.rows.map((r) => ({ year: r.year, value: netWorth(r, dollars) })),
       })),
     [scenarios, dollars],
   );
@@ -57,9 +57,12 @@ export function ComparisonChart({ scenarios, selectedId, baseline, dollars }: Pr
   const maxYear = Math.max(...years);
   const plotW = Math.max(200, width - MARGIN.left - MARGIN.right);
   const x = scaleLinear().domain([minYear, maxYear]).range([MARGIN.left, MARGIN.left + plotW]);
-  const top = Math.max(1, ...series.flatMap((s) => s.points.map((p) => p.value)));
+  const values = series.flatMap((s) => s.points.map((p) => p.value));
+  const top = Math.max(1, ...values);
+  // Net worth can go below zero when debts outweigh everything owned.
+  const bottom = Math.min(0, ...values);
   const y = scaleLinear()
-    .domain([0, top * 1.05])
+    .domain([bottom * 1.05, top * 1.05])
     .range([MARGIN.top + PLOT_H, MARGIN.top])
     .nice(5);
   const path = line<{ year: number; value: number }>()
@@ -98,7 +101,7 @@ export function ComparisonChart({ scenarios, selectedId, baseline, dollars }: Pr
   return (
     <div className="chart-wrap" ref={wrapRef}>
       <div className="panel-head">
-        <h3>Spendable savings by scenario</h3>
+        <h3>Net worth by scenario</h3>
         <ul className="legend">
           {series.map((s) => (
             <li key={s.id}>
@@ -113,7 +116,7 @@ export function ComparisonChart({ scenarios, selectedId, baseline, dollars }: Pr
         height={svgH}
         className="chart-svg"
         role="img"
-        aria-label="Spendable savings over time, one line per scenario"
+        aria-label="Net worth over time, one line per scenario"
       >
         {y.ticks(5).map((t) => (
           <g key={t}>
@@ -139,15 +142,17 @@ export function ComparisonChart({ scenarios, selectedId, baseline, dollars }: Pr
             />
           ))}
 
-        {/* Where a scenario's savings run out. */}
+        {/* Where a scenario's savings run out, on its line: net worth
+            doesn't reach zero then, since the home still counts. */}
         {series.map((s) => {
           const year = s.projection.depletionYear;
-          if (year === null) return null;
+          const at = s.points.find((p) => p.year === year);
+          if (year === null || !at) return null;
           return (
             <g key={s.id} className="runs-out">
-              <circle cx={x(year)} cy={y(0)} r={5} style={{ fill: scenarioColor(s.colorIndex) }} className="end-dot" />
-              <text x={x(year)} y={y(0) - 10} textAnchor="middle">
-                Runs out {year}
+              <circle cx={x(year)} cy={y(at.value)} r={5} style={{ fill: scenarioColor(s.colorIndex) }} className="end-dot" />
+              <text x={x(year)} y={y(at.value) - 10} textAnchor="middle">
+                Savings run out {year}
               </text>
             </g>
           );
@@ -212,7 +217,7 @@ export function ComparisonChart({ scenarios, selectedId, baseline, dollars }: Pr
             <strong>{hover.year}</strong>
             <span>Age {ageIn(hover.year)}</span>
           </div>
-          <div className="tt-group-label">Spendable savings</div>
+          <div className="tt-group-label">Net worth</div>
           {series
             .map((s) => ({ s, p: s.points.find((q) => q.year === hover.year) }))
             .sort((a, b) => (b.p?.value ?? -1) - (a.p?.value ?? -1))
@@ -229,8 +234,8 @@ export function ComparisonChart({ scenarios, selectedId, baseline, dollars }: Pr
   );
 }
 
-/** Investments and cash at the start of the year: money that can be spent. */
-function spendable(r: YearRow, dollars: DollarMode): number {
-  const v = r.balances.investments;
+/** Net worth at the start of the year: everything owned minus debts. */
+function netWorth(r: YearRow, dollars: DollarMode): number {
+  const v = r.balances.netWorth;
   return dollars === "today" ? v / r.inflationIndex : v;
 }

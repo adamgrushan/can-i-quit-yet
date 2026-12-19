@@ -33,6 +33,9 @@ const MAX_LINES = 6;
 export function ScenarioRail(props: Props) {
   const { scenarios, selectedId, baseline, projections, revealed, dollars } = props;
   const [editingId, setEditingId] = useState<string | null>(null);
+  // Delete asks in the row itself, not with a browser pop-up (some browsers,
+  // like the one built into Claude, don't show pop-ups and answer "no").
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const baseName = baselineName(scenarios);
 
   return (
@@ -119,55 +122,82 @@ export function ScenarioRail(props: Props) {
                 </div>
               )}
 
-              <div className="scenario-actions">
-                <button
-                  type="button"
-                  className="link"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    // Select it too, as double-clicking the name does, so the
-                    // editing note names the scenario being renamed.
-                    props.onSelect(s.id);
-                    setEditingId(s.id);
-                  }}
-                >
-                  Rename
-                </button>
-                <button
-                  type="button"
-                  className="link"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    props.onDuplicate(s.id);
-                  }}
-                >
-                  Duplicate
-                </button>
-                {!s.isBaseline && (
-                  <>
-                    <button
-                      type="button"
-                      className="link"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        props.onReset(s.id);
-                      }}
-                    >
-                      Reset
-                    </button>
-                    <button
-                      type="button"
-                      className="link danger"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        props.onDelete(s.id);
-                      }}
-                    >
-                      Delete
-                    </button>
-                  </>
-                )}
-              </div>
+              {deletingId === s.id ? (
+                <div className="scenario-actions scenario-confirm" role="group" aria-label={`Delete ${s.name}?`}>
+                  <span>Delete this scenario?</span>
+                  <button
+                    type="button"
+                    className="link danger"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setDeletingId(null);
+                      props.onDelete(s.id);
+                    }}
+                  >
+                    Yes, delete
+                  </button>
+                  <button
+                    type="button"
+                    className="link"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setDeletingId(null);
+                    }}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              ) : (
+                <div className="scenario-actions">
+                  <button
+                    type="button"
+                    className="link"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      // Select it too, as double-clicking the name does, so the
+                      // editing note names the scenario being renamed.
+                      props.onSelect(s.id);
+                      setEditingId(s.id);
+                    }}
+                  >
+                    Rename
+                  </button>
+                  <button
+                    type="button"
+                    className="link"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      props.onDuplicate(s.id);
+                    }}
+                  >
+                    Duplicate
+                  </button>
+                  {!s.isBaseline && (
+                    <>
+                      <button
+                        type="button"
+                        className="link"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          props.onReset(s.id);
+                        }}
+                      >
+                        Reset
+                      </button>
+                      <button
+                        type="button"
+                        className="link danger"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setDeletingId(s.id);
+                        }}
+                      >
+                        Delete
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
             </li>
           );
         })}

@@ -47,15 +47,9 @@ export function Scorecard({ scenarios, projections, dollars, revealed }: Props) 
       delta: (d) => `${d >= 0 ? "+" : "−"}${Math.abs(d)} yr`,
     },
     {
-      label: "Spendable savings at retirement",
-      value: (p) => adj(retireRow(p), retireRow(p).balances.investments),
-      text: (p) => compact(adj(retireRow(p), retireRow(p).balances.investments)),
-      delta: signedMoney,
-    },
-    {
-      label: "Spendable savings at the end",
-      value: (p) => adj(lastRow(p), lastRow(p).balances.investments),
-      text: (p) => compact(adj(lastRow(p), lastRow(p).balances.investments)),
+      label: "Net worth at retirement",
+      value: (p) => adj(retireRow(p), retireRow(p).balances.netWorth),
+      text: (p) => compact(adj(retireRow(p), retireRow(p).balances.netWorth)),
       delta: signedMoney,
     },
     {
