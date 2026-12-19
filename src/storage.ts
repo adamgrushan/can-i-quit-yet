@@ -61,6 +61,23 @@ export function normalizePlan(raw: unknown): Plan {
       sellAtAge: null,
       replaceOnSale: false,
     })),
+    lifeEvents: list(r.lifeEvents, () => ({
+      id: "",
+      name: "Life event",
+      kind: "once" as const,
+      owner: "p1" as const,
+      amount: 0,
+      startAge: 75,
+      years: 1,
+    })),
+    rothConversions: list(r.rothConversions, () => ({
+      id: "",
+      name: "Roth conversion",
+      owner: "p1" as const,
+      annual: 0,
+      startAge: 65,
+      endAge: 72,
+    })),
     loans: list(r.loans, () => ({ id: "", name: "Loan", balance: 0, rate: 5, monthlyPayment: 0, securedBy: "" })),
     assumptions: normalizeAssumptions(r.assumptions, base.assumptions),
   };

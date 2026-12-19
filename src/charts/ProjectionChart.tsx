@@ -48,6 +48,11 @@ export function ProjectionChart({ plan, projection, dollars }: Props) {
   const presentIncome = INCOME_SERIES.filter((s) => rows.some((r) => incomeOf(r)[s.key] > 1));
   const hasDebt = rows.some((r) => r.balances.debt > 1);
   const hasLoanPayments = rows.some((r) => r.loanPayments > 1);
+  const hasEvents = rows.some((r) => r.eventExpenses > 1);
+  const spendingExtras = [hasLoanPayments && "loans", hasEvents && "life events"].filter(Boolean);
+  const spendingLabel = spendingExtras.length
+    ? `Everyday spending${spendingExtras.length === 2 ? ", loans" : ""} & ${spendingExtras.at(-1)}`
+    : null;
   const hasProperty = rows.some((r) => r.balances.property > 1);
 
   const plotW = Math.max(200, width - MARGIN.left - MARGIN.right);
@@ -160,7 +165,7 @@ export function ProjectionChart({ plan, projection, dollars }: Props) {
   const flowLegend = [
     ...presentInflows.map((s) => ({ label: s.label, color: s.color, kind: "rect" as const })),
     ...OUTFLOW_SERIES.map((s) => ({
-      label: s.key === "spending" && hasLoanPayments ? "Everyday spending & loans" : s.label,
+      label: s.key === "spending" && spendingLabel ? spendingLabel : s.label,
       color: s.color,
       kind: "rect" as const,
     })),

@@ -140,7 +140,7 @@ export function Tooltip({
   );
 }
 
-/** Expenses broken into everyday spending, loan payments and taxes. */
+/** Expenses broken into everyday spending, loan payments, life events and taxes. */
 function Expenses({
   row,
   adj,
@@ -157,8 +157,16 @@ function Expenses({
       {row.loanPayments > 1 && (
         <Row color="var(--s-spending)" value={money(adj(row.loanPayments))} label="Loan payments" />
       )}
+      {row.eventExpenses > 1 && (
+        <Row color="var(--s-spending)" value={money(adj(row.eventExpenses))} label="Life events" />
+      )}
       {row.taxes.total > 1 && (
         <Row color="var(--s-negative)" value={money(adj(row.taxes.total))} label="Taxes" />
+      )}
+      {row.rothConversions > 1 && (
+        <div className="tt-sub">
+          <span>Taxes include {money(adj(row.rothConversions))} converted to Roth</span>
+        </div>
       )}
     </>
   );

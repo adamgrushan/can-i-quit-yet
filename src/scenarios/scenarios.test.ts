@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { account, asset, examplePlan, loan } from "../engine/defaults";
+import { account, asset, examplePlan, lifeEvent, loan, rothConversion } from "../engine/defaults";
 import type { Plan } from "../engine/types";
 import { applyOverrides, diffPlan, hasOverrides } from "./overrides";
 import { describeChanges } from "./describe";
@@ -77,6 +77,22 @@ describe("change descriptions", () => {
     expect(lines).toContain("Inflation 2.5% → 3%");
     expect(lines).toContain("Home: sold at 70");
     expect(lines).toContain("Adds account New Roth");
+  });
+
+  it("cover life events and Roth conversions", () => {
+    const base = examplePlan();
+    base.lifeEvents = [lifeEvent({ name: "New roof", kind: "once", amount: 30_000, startAge: 70 })];
+    const next = clone(base);
+    next.lifeEvents[0].amount = 45_000;
+    next.lifeEvents.push(lifeEvent({ name: "Care", kind: "ongoing", amount: 80_000, startAge: 85, years: 3 }));
+    next.rothConversions.push(rothConversion({ annual: 50_000, startAge: 65, endAge: 70 }));
+    const o = diffPlan(base, next);
+    expect(applyOverrides(base, o)).toEqual(next);
+    expect(describeChanges(base, o)).toEqual([
+      "Adds life event Care: $80K/yr for 3 yr from 85",
+      "New roof: cost $30K → $45K (+50%)",
+      "Adds Roth conversion: $50K/yr, ages 65–70",
+    ]);
   });
 
   it("read naturally for a person named You", () => {
