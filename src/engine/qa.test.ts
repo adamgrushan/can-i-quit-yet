@@ -72,10 +72,10 @@ const PLANS: [string, () => Plan][] = [
 ];
 
 const near = (a: number, b: number, tol = 1) => Math.abs(a - b) <= tol;
-const sumIncome = (r: YearRow, k: "income" | "incomeAfterTax") =>
-  r[k].salary + r[k].socialSecurity + r[k].other + r[k].rmd + r[k].withdrawals;
+const sumIncome = (r: YearRow) =>
+  r.income.salary + r.income.socialSecurity + r.income.other + r.income.rmd + r.income.withdrawals;
 
-describe("1-4. accounting identities hold every year", () => {
+describe("1-2. accounting identities hold every year", () => {
   for (const [name, make] of PLANS) {
     it(name, () => {
       const rows = project(make(), START).rows;
@@ -83,7 +83,7 @@ describe("1-4. accounting identities hold every year", () => {
       for (const r of rows) {
         const where = `${name} ${r.year}`;
         // 1. Money in - money out = saved - shortfall (shortfalls under $50 are ignored as noise).
-        const inflow = sumIncome(r, "income");
+        const inflow = sumIncome(r);
         const outflow = r.livingExpenses + r.loanPayments + r.contributions + r.taxes.total;
         expect(near(inflow - outflow, r.saved - r.shortfall, 51), where + " cash flow").toBe(true);
         expect(near(r.totalIncome, inflow), where + " total income").toBe(true);
@@ -99,8 +99,6 @@ describe("1-4. accounting identities hold every year", () => {
         // Taxes add up.
         const t = r.taxes;
         expect(near(t.total, t.federal + t.state + t.payroll + t.penalty), where + " tax total").toBe(true);
-        // 4. After-tax income by source = gross income - all taxes.
-        expect(near(sumIncome(r, "incomeAfterTax"), inflow - t.total, 1), where + " after-tax sum").toBe(true);
         // Every number is finite.
         for (const v of [inflow, outflow, t.total, b.netWorth, r.inflationIndex]) {
           expect(Number.isFinite(v), where + " finite").toBe(true);
@@ -325,7 +323,7 @@ describe("12. random plans never break", () => {
       const rows = project(plan, START).rows;
       for (const r of rows) {
         const where = `plan ${n} year ${r.year}`;
-        const inflow = sumIncome(r, "income");
+        const inflow = sumIncome(r);
         const outflow = r.livingExpenses + r.loanPayments + r.contributions + r.taxes.total;
         for (const v of [inflow, outflow, r.taxes.total, r.balances.netWorth, r.shortfall, r.saved]) {
           expect(Number.isFinite(v), where + " finite").toBe(true);
@@ -334,7 +332,6 @@ describe("12. random plans never break", () => {
           // Net worth can be negative (debt larger than assets); every balance can't.
           if (k !== "netWorth") expect(v, `${where} ${k}`).toBeGreaterThanOrEqual(-0.01);
         }
-        expect(near(sumIncome(r, "incomeAfterTax"), inflow - r.taxes.total, 1), where + " after-tax sum").toBe(true);
       }
     }
   });

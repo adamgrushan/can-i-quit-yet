@@ -338,25 +338,12 @@ export function project(plan: Plan, startYear = defaultStartYear()): Projection 
       rmd,
       withdrawals,
     };
-    const incomeAfterTax = afterTaxBySource(
-      income,
-      {
-        salary: Math.max(0, salary - pretaxContributions),
-        socialSecurity: tax.taxableSocialSecurity,
-        other: otherTaxable,
-        rmd,
-        withdrawals: traditionalWithdrawals + gains,
-      },
-      tax.federal + tax.state + tax.penalty,
-      tax.payroll,
-    );
 
     rows.push({
       year,
       ages,
       inflationIndex,
       income,
-      incomeAfterTax,
       totalIncome: baseIncome + withdrawals,
       taxes: {
         federal: tax.federal,
@@ -398,46 +385,6 @@ export function shareBeforeBirthday(month = 1, day = 1): number {
   const start = Date.UTC(2001, 0, 1); // any non-leap year
   const birthday = Date.UTC(2001, clamp(month, 1, 12) - 1, clamp(day, 1, 31));
   return clamp((birthday - start) / (365 * 86_400_000), 0, 1);
-}
-
-const SOURCES: (keyof IncomeBySource)[] = ["salary", "socialSecurity", "other", "rmd", "withdrawals"];
-
-/**
- * Splits the year's income tax across income sources for the after-tax view,
- * in proportion to how much of each source is taxable. Tax with no matching
- * source (on dividends and interest, say) is spread over whatever income
- * there is. No source goes below zero, so the after-tax sources always add up
- * to gross income minus all taxes. Payroll tax comes out of salary.
- */
-function afterTaxBySource(
-  gross: IncomeBySource,
-  taxableWeights: IncomeBySource,
-  incomeTax: number,
-  payroll: number,
-): IncomeBySource {
-  const room: IncomeBySource = { ...gross, salary: Math.max(0, gross.salary - payroll) };
-  const taken: IncomeBySource = { salary: 0, socialSecurity: 0, other: 0, rmd: 0, withdrawals: 0 };
-  let remaining = incomeTax;
-  for (let pass = 0; pass < 6 && remaining > 0.005; pass++) {
-    // First by taxable amounts, then by whatever room is left.
-    const basis = (k: keyof IncomeBySource) =>
-      Math.min(pass === 0 ? taxableWeights[k] : Infinity, room[k] - taken[k]);
-    const total = SOURCES.reduce((s, k) => s + Math.max(0, basis(k)), 0);
-    if (total <= 0) {
-      if (pass === 0) continue;
-      break;
-    }
-    let used = 0;
-    for (const k of SOURCES) {
-      const part = Math.min((remaining * Math.max(0, basis(k))) / total, room[k] - taken[k]);
-      taken[k] += part;
-      used += part;
-    }
-    remaining -= used;
-  }
-  const after = {} as IncomeBySource;
-  for (const k of SOURCES) after[k] = Math.max(0, room[k] - taken[k]);
-  return after;
 }
 
 /** Where leftover money goes: the first taxable account, else cash, else a new taxable account. */

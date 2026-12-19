@@ -1,19 +1,18 @@
 import type { Plan, Projection, YearRow } from "../engine/types";
 import { money } from "../format";
-import type { DollarMode, TaxMode } from "../charts/ProjectionChart";
+import type { DollarMode } from "../charts/ProjectionChart";
 import { cashFlow } from "../charts/series";
 
 interface Props {
   plan: Plan;
   projection: Projection;
   dollars: DollarMode;
-  taxMode: TaxMode;
 }
 
 /** The same numbers as the chart, year by year. */
-export function DataTable({ plan, projection, dollars, taxMode }: Props) {
+export function DataTable({ plan, projection, dollars }: Props) {
   const adj = (r: YearRow, v: number) => (dollars === "today" ? v / r.inflationIndex : v);
-  const income = (r: YearRow) => (taxMode === "before" ? r.income : r.incomeAfterTax);
+  const income = (r: YearRow) => r.income;
   const columns: { label: string; value: (r: YearRow) => number }[] = [
     { label: "Salary", value: (r) => income(r).salary },
     { label: "Social Security", value: (r) => income(r).socialSecurity },

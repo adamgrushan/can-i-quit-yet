@@ -16,13 +16,11 @@ import { Tooltip } from "./Tooltip";
 
 export type DollarMode = "today" | "future";
 export type Panel = "income" | "worth" | "flow";
-export type TaxMode = "before" | "after";
 
 interface Props {
   plan: Plan;
   projection: Projection;
   dollars: DollarMode;
-  taxMode: TaxMode;
 }
 
 const MARGIN = { left: 60, right: 100 };
@@ -35,20 +33,17 @@ const BAR_MAX = 24;
 const GAP = 2;
 const RADIUS = 4;
 
-export function ProjectionChart({ plan, projection, dollars, taxMode }: Props) {
+export function ProjectionChart({ plan, projection, dollars }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const width = useWidth(wrapRef);
   const [hover, setHover] = useState<{ index: number; y: number; panel: Panel } | null>(null);
 
   const rows = projection.rows;
   const adj = (row: YearRow, v: number) => (dollars === "today" ? v / row.inflationIndex : v);
-  const incomeOf = (row: YearRow): IncomeBySource =>
-    taxMode === "before" ? row.income : row.incomeAfterTax;
-  // Before tax, the line is total expenses including taxes. After tax, the bars
-  // already have taxes taken out, so the line is spending without taxes.
-  const lineValue = (row: YearRow) =>
-    taxMode === "before" ? row.spending + row.taxes.total : row.spending;
-  const lineLabel = taxMode === "before" ? "Total expenses" : "Spending";
+  const incomeOf = (row: YearRow): IncomeBySource => row.income;
+  // Bars are income before tax; the line is total expenses, taxes included.
+  const lineValue = (row: YearRow) => row.spending + row.taxes.total;
+  const lineLabel = "Total expenses";
 
   const presentIncome = INCOME_SERIES.filter((s) => rows.some((r) => incomeOf(r)[s.key] > 1));
   const hasDebt = rows.some((r) => r.balances.debt > 1);
@@ -212,7 +207,7 @@ export function ProjectionChart({ plan, projection, dollars, taxMode }: Props) {
       onBlur={() => setHover(null)}
     >
       <PanelHeader
-        title={taxMode === "before" ? "Income and spending each year" : "After-tax income and spending each year"}
+        title="Income and spending each year"
         legend={incomeLegend}
       />
       <svg width={width} height={fullH} className="chart-svg" role="img" aria-label={`Income by source, stacked by year, with ${lineLabel.toLowerCase()} as a line`}>
@@ -356,7 +351,6 @@ export function ProjectionChart({ plan, projection, dollars, taxMode }: Props) {
           plan={plan}
           projection={projection}
           dollars={dollars}
-          taxMode={taxMode}
           left={cx(hovered.year)}
           top={hover.y}
           containerWidth={width}

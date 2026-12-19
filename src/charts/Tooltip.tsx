@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import type { Plan, Projection, YearRow } from "../engine/types";
 import { money } from "../format";
 import { INCOME_SERIES, INFLOW_SERIES, WORTH_SERIES, cashFlow } from "./series";
-import type { DollarMode, Panel, TaxMode } from "./ProjectionChart";
+import type { DollarMode, Panel } from "./ProjectionChart";
 
 const WIDTH = 310;
 
@@ -13,7 +13,6 @@ interface Props {
   plan: Plan;
   projection: Projection;
   dollars: DollarMode;
-  taxMode: TaxMode;
   left: number;
   top: number;
   containerWidth: number;
@@ -26,7 +25,6 @@ export function Tooltip({
   plan,
   projection,
   dollars,
-  taxMode,
   left,
   top,
   containerWidth,
@@ -36,7 +34,7 @@ export function Tooltip({
   const [height, setHeight] = useState(0);
   useLayoutEffect(() => setHeight(ref.current?.offsetHeight ?? 0), [row, panel]);
   const adj = (v: number) => (dollars === "today" ? v / row.inflationIndex : v);
-  const income = taxMode === "before" ? row.income : row.incomeAfterTax;
+  const income = row.income;
   const totalIncome = INCOME_SERIES.reduce((s, k) => s + income[k.key], 0);
 
   const flip = left + 16 + WIDTH > containerWidth;
@@ -81,20 +79,20 @@ export function Tooltip({
 
       {panel === "income" && (
         <>
-          <div className="tt-group-label">{taxMode === "before" ? "Income" : "Income after tax"}</div>
+          <div className="tt-group-label">Income</div>
           {INCOME_SERIES.filter((s) => income[s.key] > 1).map((s) => (
             <Row key={s.key} color={s.color} value={money(adj(income[s.key]))} label={s.label} />
           ))}
           {totalIncome <= 1 && <Row value={money(0)} label="No income" />}
-          <Expenses row={row} adj={adj} showSpendingLine={taxMode === "after"} />
+          <Expenses row={row} adj={adj} />
           {row.shortfall > 0 && (
             <Row value={money(adj(row.shortfall))} label="⚠ Not covered (shortfall)" critical />
           )}
           <Totals
-            inLabel={taxMode === "before" ? "Total funding" : "Total funding (before tax)"}
+            inLabel="Total funding"
             inflow={adj(funding)}
             expenses={adj(expenses)}
-            expensesColor={taxMode === "before" ? "var(--ink)" : undefined}
+            expensesColor="var(--ink)"
             netLabel="Net savings"
           />
         </>
@@ -142,20 +140,15 @@ export function Tooltip({
   );
 }
 
-/**
- * Expenses broken into everyday spending, loan payments and taxes. On the income chart it also shows the spending subtotal, which is
- * what the line plots.
- */
+/** Expenses broken into everyday spending, loan payments and taxes. */
 function Expenses({
   row,
   adj,
   title = "Expenses",
-  showSpendingLine = false,
 }: {
   row: YearRow;
   adj: (v: number) => number;
   title?: string;
-  showSpendingLine?: boolean;
 }) {
   return (
     <>
@@ -163,9 +156,6 @@ function Expenses({
       <Row color="var(--s-spending)" value={money(adj(row.livingExpenses))} label="Everyday spending" />
       {row.loanPayments > 1 && (
         <Row color="var(--s-spending)" value={money(adj(row.loanPayments))} label="Loan payments" />
-      )}
-      {showSpendingLine && (
-        <Row color="var(--ink)" value={money(adj(row.spending))} label="Spending (the line)" subtotal />
       )}
       {row.taxes.total > 1 && (
         <Row color="var(--s-negative)" value={money(adj(row.taxes.total))} label="Taxes" />
