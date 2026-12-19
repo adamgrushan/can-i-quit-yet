@@ -78,10 +78,9 @@ export function ProjectionChart({ plan, projection, dollars, taxMode }: Props) {
       ),
     ),
   );
-  const incomeBottom =
-    taxMode === "before" ? -Math.max(0, ...rows.map((r) => adj(r, r.taxes.total))) : 0;
+  // Taxes are part of the Total expenses line, so they aren't drawn as bars here.
   const yIncome = scaleLinear()
-    .domain([incomeBottom, incomeTop * 1.05])
+    .domain([0, incomeTop * 1.05])
     .range([LANE + INCOME_H, LANE])
     .nice(5);
 
@@ -153,9 +152,6 @@ export function ProjectionChart({ plan, projection, dollars, taxMode }: Props) {
 
   const incomeLegend = [
     ...presentIncome.map((s) => ({ label: s.label, color: s.color, kind: "rect" as const })),
-    ...(taxMode === "before"
-      ? [{ label: "Taxes", color: "var(--s-negative)", kind: "rect" as const }]
-      : []),
     { label: lineLabel, color: "var(--ink)", kind: "line" as const },
   ];
   const worthLegend = [
@@ -230,15 +226,6 @@ export function ProjectionChart({ plan, projection, dollars, taxMode }: Props) {
               direction="up"
               segments={presentIncome.map((s) => ({ key: s.key, color: s.color, value: adj(r, incomeOf(r)[s.key]) }))}
             />
-            {taxMode === "before" && (
-              <StackedBar
-                y={yIncome}
-                left={cx(r.year) - barW / 2}
-                width={barW}
-                direction="down"
-                segments={[{ key: "taxes", color: "var(--s-negative)", value: adj(r, r.taxes.total) }]}
-              />
-            )}
           </g>
         ))}
         <line x1={MARGIN.left} x2={MARGIN.left + plotW} y1={yIncome(0)} y2={yIncome(0)} className="baseline" />

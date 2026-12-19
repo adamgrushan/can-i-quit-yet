@@ -6,10 +6,12 @@ interface Props {
   plan: Plan;
   projection: Projection;
   dollars: DollarMode;
+  /** False until Calculate is pressed: the "Money lasts" answer stays hidden. */
+  revealed: boolean;
 }
 
 /** Four stat tiles that answer the big questions before anyone reads the chart. */
-export function Summary({ plan, projection, dollars }: Props) {
+export function Summary({ plan, projection, dollars, revealed }: Props) {
   const rows = projection.rows;
   if (rows.length === 0) return null;
   const adj = (r: YearRow, v: number) => (dollars === "today" ? v / r.inflationIndex : v);
@@ -27,20 +29,28 @@ export function Summary({ plan, projection, dollars }: Props) {
 
   return (
     <div className="tiles">
-      <div className={`tile ${depleted ? "tile-critical" : "tile-good"}`}>
-        <div className="tile-label">Money lasts</div>
-        <div className="tile-value">
-          <span className="status-icon" aria-hidden>
-            {depleted ? "⚠" : "✓"}
-          </span>
-          {depleted ? `Until ${depleted.year}` : "Whole plan"}
+      {revealed ? (
+        <div className={`tile ${depleted ? "tile-critical" : "tile-good"}`}>
+          <div className="tile-label">Money lasts</div>
+          <div className="tile-value">
+            <span className="status-icon" aria-hidden>
+              {depleted ? "⚠" : "✓"}
+            </span>
+            {depleted ? `Until ${depleted.year}` : "Whole plan"}
+          </div>
+          <div className="tile-sub">
+            {depleted
+              ? `Savings run out · ${ageText(depleted)}`
+              : `Through ${last.year} · ${ageText(last)}`}
+          </div>
         </div>
-        <div className="tile-sub">
-          {depleted
-            ? `Savings run out · ${ageText(depleted)}`
-            : `Through ${last.year} · ${ageText(last)}`}
+      ) : (
+        <div className="tile">
+          <div className="tile-label">Money lasts</div>
+          <div className="tile-value tile-pending">???</div>
+          <div className="tile-sub">Press Calculate to find out</div>
         </div>
-      </div>
+      )}
       <div className="tile">
         <div className="tile-label">Net worth at retirement</div>
         <div className="tile-value">{compact(adj(retireRow, retireRow.balances.netWorth))}</div>

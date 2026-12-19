@@ -15,13 +15,20 @@ export default function App() {
   const [dollars, setDollars] = useState<DollarMode>("today");
   const [taxMode, setTaxMode] = useState<TaxMode>("before");
   const [view, setView] = useState<View>("chart");
+  // The answer stays "???" until Calculate is pressed; after that it updates live.
+  // It starts hidden each time the app opens and whenever the plan is replaced.
+  const [revealed, setRevealed] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => savePlan(plan), [plan]);
   const projection = useMemo(() => project(plan), [plan]);
+  // The whole app answers one question. Yes means the money lasts the whole plan.
+  const canQuit = projection.depletionYear === null;
 
   const replacePlan = (next: Plan, message: string) => {
-    if (window.confirm(message)) setPlan(next);
+    if (!window.confirm(message)) return;
+    setPlan(next);
+    setRevealed(false);
   };
 
   return (
@@ -29,6 +36,26 @@ export default function App() {
       <header className="topbar">
         <div className="brand">
           <h1>Can I Quit Yet?</h1>
+          {revealed ? (
+            <span
+              // A new key replays the pop-in when the answer flips.
+              key={canQuit ? "yes" : "no"}
+              className={`answer answer-revealed ${canQuit ? "answer-yes" : "answer-no"}`}
+              role="status"
+              aria-live="polite"
+            >
+              {canQuit ? "Yes." : "No."}
+            </span>
+          ) : (
+            <>
+              <span className="answer answer-pending" aria-label="Not calculated yet">
+                ???
+              </span>
+              <button type="button" className="calculate" onClick={() => setRevealed(true)}>
+                Calculate
+              </button>
+            </>
+          )}
         </div>
         <div className="actions">
           <button type="button" onClick={() => downloadPlan(plan)}>
@@ -60,6 +87,7 @@ export default function App() {
               if (!file) return;
               try {
                 setPlan(await readPlanFile(file));
+                setRevealed(false);
               } catch {
                 window.alert("That file isn't a saved plan.");
               }
@@ -103,7 +131,7 @@ export default function App() {
           />
         </div>
 
-        <Summary plan={plan} projection={projection} dollars={dollars} />
+        <Summary plan={plan} projection={projection} dollars={dollars} revealed={revealed} />
 
         <section className="card">
           {view === "chart" ? (
