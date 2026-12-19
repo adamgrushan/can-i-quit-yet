@@ -502,7 +502,7 @@ function roundedRect(x: number, y: number, w: number, h: number, r: number, end:
   return `M${x},${y}H${x + w}V${y + h - rr}Q${x + w},${y + h} ${x + w - rr},${y + h}H${x + rr}Q${x},${y + h} ${x},${y + h - rr}Z`;
 }
 
-function useWidth(ref: RefObject<HTMLDivElement | null>) {
+export function useWidth(ref: RefObject<HTMLDivElement | null>) {
   const [width, setWidth] = useState(900);
   useEffect(() => {
     const el = ref.current;

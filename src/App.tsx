@@ -7,8 +7,15 @@ import { Rail } from "./components/Rail";
 import { Summary } from "./components/Summary";
 import { DataTable } from "./components/DataTable";
 import { ProjectionChart, type DollarMode } from "./charts/ProjectionChart";
+import { ComparisonChart } from "./charts/ComparisonChart";
+import { ScenarioRail } from "./components/ScenarioRail";
+import { Scorecard } from "./components/Scorecard";
+import { applyOverrides, diffPlan } from "./scenarios/overrides";
+import { BASELINE_ID, loadScenarios, newScenario, saveScenarios } from "./scenarios/storage";
+import type { ScenarioState } from "./scenarios/types";
 
 type View = "chart" | "table";
+type Mode = "off" | "on";
 
 export default function App() {
   const [plan, setPlan] = useState<Plan>(loadPlan);
@@ -21,11 +28,61 @@ export default function App() {
   // It starts hidden each time the app opens and whenever the plan is replaced.
   const [revealed, setRevealed] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  // Scenarios mode: a list of scenarios on the far left, stored as changes to
+  // the plan (which is Baseline), compared on one spendable-savings chart.
+  const [mode, setMode] = useState<Mode>("off");
+  const [scn, setScn] = useState<ScenarioState>(loadScenarios);
+  const scenarioMode = mode === "on";
 
   useEffect(() => savePlan(plan), [plan]);
-  const projection = useMemo(() => project(plan), [plan]);
+  useEffect(() => saveScenarios(scn), [scn]);
+
+  // Every scenario's full plan: Baseline with its changes applied.
+  const plans = useMemo(
+    () =>
+      Object.fromEntries(
+        scn.scenarios.map((s) => [s.id, s.isBaseline ? plan : applyOverrides(plan, s.overrides)]),
+      ),
+    [plan, scn.scenarios],
+  );
+  // Outside Scenarios mode only Baseline is projected.
+  const projections = useMemo(
+    () =>
+      Object.fromEntries(
+        scn.scenarios
+          .filter((s) => scenarioMode || s.isBaseline)
+          .map((s) => [s.id, project(plans[s.id])]),
+      ),
+    [plans, scn.scenarios, scenarioMode],
+  );
+  const baselineId = scn.scenarios.find((s) => s.isBaseline)?.id ?? BASELINE_ID;
+  // The scenario on screen: the selected one in Scenarios mode, else Baseline.
+  const activeId = scenarioMode && plans[scn.selectedId] ? scn.selectedId : baselineId;
+  const activePlan = plans[activeId];
+  const projection = projections[activeId];
+  const activeScenario = scn.scenarios.find((s) => s.id === activeId)!;
   // The whole app answers one question. Yes means the money lasts the whole plan.
   const canQuit = projection.depletionYear === null;
+
+  /** Edits from the input rail: to Baseline itself, or saved as a scenario's changes. */
+  const editActive = (next: typeof plan) => {
+    if (activeScenario.isBaseline) {
+      setPlan(next);
+      return;
+    }
+    const overrides = diffPlan(plan, next);
+    setScn((prev) => ({
+      ...prev,
+      scenarios: prev.scenarios.map((s) => (s.id === activeId ? { ...s, overrides } : s)),
+    }));
+  };
+
+  const updateScenarios = (fn: (prev: ScenarioState) => ScenarioState) => setScn(fn);
+  const addScenario = (name: string, overrides = {}) =>
+    updateScenarios((prev) => {
+      const s = newScenario(prev.scenarios, name, overrides);
+      return { ...prev, scenarios: [...prev.scenarios, s], selectedId: s.id };
+    });
 
   const replacePlan = (next: Plan, message: string) => {
     if (!window.confirm(message)) return;
@@ -34,7 +91,7 @@ export default function App() {
   };
 
   return (
-    <div className="app">
+    <div className={`app${scenarioMode ? " with-scenarios" : ""}`}>
       <header className="topbar">
         <div className="brand">
           <h1>Can I Quit Yet?</h1>
@@ -98,8 +155,70 @@ export default function App() {
         </div>
       </header>
 
+      {scenarioMode && (
+        <aside className="scenario-rail" aria-label="Scenarios">
+          <ScenarioRail
+            scenarios={scn.scenarios}
+            selectedId={activeId}
+            baseline={plan}
+            projections={projections}
+            revealed={revealed}
+            dollars={dollars}
+            onSelect={(id) => updateScenarios((prev) => ({ ...prev, selectedId: id }))}
+            onToggleActive={(id) =>
+              updateScenarios((prev) => ({
+                ...prev,
+                scenarios: prev.scenarios.map((s) => (s.id === id ? { ...s, active: !s.active } : s)),
+              }))
+            }
+            onRename={(id, name) =>
+              updateScenarios((prev) => ({
+                ...prev,
+                scenarios: prev.scenarios.map((s) => (s.id === id ? { ...s, name } : s)),
+              }))
+            }
+            onAdd={() => addScenario(`Scenario ${scn.scenarios.length}`)}
+            onDuplicate={(id) => {
+              const source = scn.scenarios.find((s) => s.id === id);
+              if (source) addScenario(`${source.name} copy`, source.overrides);
+            }}
+            onReset={(id) =>
+              updateScenarios((prev) => ({
+                ...prev,
+                scenarios: prev.scenarios.map((s) => (s.id === id ? { ...s, overrides: {} } : s)),
+              }))
+            }
+            onDelete={(id) => {
+              const target = scn.scenarios.find((s) => s.id === id);
+              if (!target || target.isBaseline) return;
+              if (!window.confirm(`Delete the scenario "${target.name}"?`)) return;
+              updateScenarios((prev) => ({
+                ...prev,
+                scenarios: prev.scenarios.filter((s) => s.id !== id),
+                selectedId: prev.selectedId === id ? baselineId : prev.selectedId,
+              }));
+            }}
+          />
+        </aside>
+      )}
+
       <aside className="rail" aria-label="Your numbers">
-        <Rail plan={plan} onChange={setPlan} />
+        {scenarioMode && (
+          <p className="editing-note">
+            {activeScenario.isBaseline ? (
+              <>
+                Editing <strong>Baseline</strong>. Every scenario follows these numbers except
+                what it changes.
+              </>
+            ) : (
+              <>
+                Editing <strong>{activeScenario.name}</strong>. Changes are saved as differences
+                from Baseline.
+              </>
+            )}
+          </p>
+        )}
+        <Rail plan={activePlan} onChange={editActive} />
       </aside>
 
       <main className="main">
@@ -122,15 +241,42 @@ export default function App() {
               { value: "table", label: "Table" },
             ]}
           />
+          <Segmented
+            label="Scenarios"
+            value={mode}
+            onChange={setMode}
+            options={[
+              { value: "off", label: "No scenarios" },
+              { value: "on", label: "Scenarios" },
+            ]}
+          />
         </div>
 
-        <Summary plan={plan} projection={projection} dollars={dollars} revealed={revealed} />
+        <Summary plan={activePlan} projection={projection} dollars={dollars} revealed={revealed} />
 
         <section className="card">
-          {view === "chart" ? (
-            <ProjectionChart plan={plan} projection={projection} dollars={dollars} />
+          {scenarioMode ? (
+            view === "chart" ? (
+              <ComparisonChart
+                scenarios={scn.scenarios
+                  .filter((s) => s.active && projections[s.id])
+                  .map((s) => ({ id: s.id, name: s.name, colorIndex: s.colorIndex, projection: projections[s.id] }))}
+                selectedId={activeId}
+                baseline={plan}
+                dollars={dollars}
+              />
+            ) : (
+              <Scorecard
+                scenarios={scn.scenarios}
+                projections={projections}
+                dollars={dollars}
+                revealed={revealed}
+              />
+            )
+          ) : view === "chart" ? (
+            <ProjectionChart plan={activePlan} projection={projection} dollars={dollars} />
           ) : (
-            <DataTable plan={plan} projection={projection} dollars={dollars} />
+            <DataTable plan={activePlan} projection={projection} dollars={dollars} />
           )}
         </section>
 

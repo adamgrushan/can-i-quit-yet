@@ -1,0 +1,91 @@
+import { describe, expect, it } from "vitest";
+import { account, asset, examplePlan, loan } from "../engine/defaults";
+import type { Plan } from "../engine/types";
+import { applyOverrides, diffPlan, hasOverrides } from "./overrides";
+import { describeChanges } from "./describe";
+
+const clone = (p: Plan): Plan => structuredClone(p);
+
+describe("scenario overrides", () => {
+  it("are empty when nothing changed", () => {
+    const base = examplePlan();
+    expect(hasOverrides(diffPlan(base, clone(base)))).toBe(false);
+    expect(describeChanges(base, diffPlan(base, clone(base)))).toEqual([]);
+  });
+
+  it("store only what changed, and rebuild the scenario exactly", () => {
+    const base = examplePlan();
+    const next = clone(base);
+    next.people.p1.retireAge = 62;
+    next.spendingInRetirement = 100_000;
+    next.assumptions.stockReturn = 6;
+    next.accounts[0].balance = 900_000; // edit a Baseline account
+    next.accounts = next.accounts.filter((a) => a.name !== "Savings"); // remove one
+    next.accounts.push(account({ name: "New Roth", type: "roth", balance: 50_000 })); // add one
+    next.assets[0].sellAtAge = 70;
+    const o = diffPlan(base, next);
+    expect(Object.keys(o).sort()).toEqual(["accounts", "assets", "assumptions", "people", "spendingInRetirement"]);
+    expect(o.people).toEqual({ p1: { retireAge: 62 } });
+    expect(o.accounts?.removed).toHaveLength(1);
+    expect(o.accounts?.added).toHaveLength(1);
+    expect(o.accounts?.patches).toEqual({ [base.accounts[0].id]: { balance: 900_000 } });
+    expect(applyOverrides(base, o)).toEqual(next);
+  });
+
+  it("follow Baseline for everything they don't change", () => {
+    const base = examplePlan();
+    const scenario = clone(base);
+    scenario.people.p1.retireAge = 62;
+    const o = diffPlan(base, scenario);
+    // Baseline changes afterward: the scenario picks it up.
+    const newBase = clone(base);
+    newBase.spendingInRetirement = 99_000;
+    newBase.accounts[1].balance = 1;
+    newBase.loans.push(loan({ name: "Car", balance: 20_000 }));
+    const resolved = applyOverrides(newBase, o);
+    expect(resolved.spendingInRetirement).toBe(99_000);
+    expect(resolved.accounts[1].balance).toBe(1);
+    expect(resolved.loans.map((l) => l.name)).toContain("Car");
+    expect(resolved.people.p1.retireAge).toBe(62);
+  });
+
+  it("ignore changes to items Baseline no longer has", () => {
+    const base = examplePlan();
+    const scenario = clone(base);
+    scenario.accounts[0].balance = 1;
+    const o = diffPlan(base, scenario);
+    const newBase = clone(base);
+    newBase.accounts = newBase.accounts.slice(1);
+    expect(applyOverrides(newBase, o).accounts).toEqual(newBase.accounts);
+  });
+});
+
+describe("change descriptions", () => {
+  it("read in plain words", () => {
+    const base = examplePlan();
+    base.people.p1.name = "Pat";
+    base.assets = [asset({ id: "home", name: "Home", value: 500_000, sellAtAge: null })];
+    const next = clone(base);
+    next.people.p1.retireAge = 62;
+    next.spendingInRetirement = 102_000; // from 85,000: +20%
+    next.assumptions.inflation = 3;
+    next.assets[0].sellAtAge = 70;
+    next.accounts.push(account({ name: "New Roth" }));
+    const lines = describeChanges(base, diffPlan(base, next));
+    expect(lines).toContain("Pat retires at 65 → 62");
+    expect(lines).toContain("Spending in retirement $85K → $102K (+20%)");
+    expect(lines).toContain("Inflation 2.5% → 3%");
+    expect(lines).toContain("Home: sold at 70");
+    expect(lines).toContain("Adds account New Roth");
+  });
+
+  it("read naturally for a person named You", () => {
+    const base = examplePlan(); // first person is "You"
+    const next = clone(base);
+    next.people.p1.retireAge = 62;
+    next.people.p1.salary = 100_000;
+    const lines = describeChanges(base, diffPlan(base, next));
+    expect(lines).toContain("You retire at 65 → 62");
+    expect(lines).toContain("Your salary $120K → $100K (−17%)");
+  });
+});
