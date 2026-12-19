@@ -89,7 +89,7 @@ export function project(plan: Plan, startYear = defaultStartYear()): Projection 
     id: x.id,
     value: Math.max(0, x.value),
     growth: pct(x.growth),
-    sellAtAge: x.sellAtAge ?? null,
+    sellYear: x.sellYear ?? null,
     replaceOnSale: Boolean(x.replaceOnSale),
     sold: false,
   }));
@@ -143,9 +143,8 @@ export function project(plan: Plan, startYear = defaultStartYear()): Projection 
     // Selling an asset pays off any loan secured by it. The rest is invested,
     // or buys a replacement outright (which keeps growing at the same rate).
     let saleShortfall = 0;
-    const p1Age = year - person("p1").birthYear;
     for (const asset of assets) {
-      if (asset.sold || asset.sellAtAge === null || p1Age < asset.sellAtAge) continue;
+      if (asset.sold || asset.sellYear === null || year < asset.sellYear) continue;
       asset.sold = true;
       let proceeds = asset.value;
       asset.value = 0;
@@ -555,10 +554,9 @@ function buildMilestones(
       out.push({ year: rmd, label: `${who}RMDs start`, kind: "rmd" });
     }
   }
-  const p1 = plan.people.p1;
   for (const asset of plan.assets) {
-    if (asset.sellAtAge === null || asset.sellAtAge === undefined) continue;
-    const year = Math.max(startYear, p1.birthYear + asset.sellAtAge);
+    if (asset.sellYear === null || asset.sellYear === undefined) continue;
+    const year = Math.max(startYear, asset.sellYear);
     const label = `${asset.name || "Asset"} sold${asset.replaceOnSale ? ", replacement bought" : ""}`;
     if (inRange(year)) out.push({ year, label, kind: "sale" });
   }

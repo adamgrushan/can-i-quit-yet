@@ -2,7 +2,7 @@
 // anywhere. Plans can also be saved to and opened from a file.
 
 import { examplePlan, newId } from "./engine/defaults";
-import type { Plan } from "./engine/types";
+import type { Asset, Plan } from "./engine/types";
 
 // Kept from the app's original name so plans already saved in browsers still load.
 const KEY = "wealth-advisor:plan:v1";
@@ -32,10 +32,11 @@ export function normalizePlan(raw: unknown): Plan {
   const r = raw as Partial<Plan>;
   const list = <T extends { id: string }>(xs: unknown, template: () => T): T[] =>
     Array.isArray(xs) ? xs.map((x) => ({ ...template(), ...(x as T), id: (x as T)?.id || newId() })) : [];
+  const p1 = { ...base.people.p1, ...(r.people?.p1 ?? {}) };
   return {
     hasSpouse: Boolean(r.hasSpouse ?? base.hasSpouse),
     people: {
-      p1: { ...base.people.p1, ...(r.people?.p1 ?? {}) },
+      p1,
       p2: { ...base.people.p2, ...(r.people?.p2 ?? {}) },
     },
     spendingBeforeRetirement: num(r.spendingBeforeRetirement, base.spendingBeforeRetirement),
@@ -58,9 +59,9 @@ export function normalizePlan(raw: unknown): Plan {
       name: "Asset",
       value: 0,
       growth: 3,
-      sellAtAge: null,
+      sellYear: null as number | null,
       replaceOnSale: false,
-    })),
+    })).map((x) => saleByYear(x, p1.birthYear)),
     lifeEvents: list(r.lifeEvents, () => ({
       id: "",
       name: "Life event",
@@ -81,6 +82,17 @@ export function normalizePlan(raw: unknown): Plan {
     loans: list(r.loans, () => ({ id: "", name: "Loan", balance: 0, rate: 5, monthlyPayment: 0, securedBy: "" })),
     assumptions: normalizeAssumptions(r.assumptions, base.assumptions),
   };
+}
+
+/**
+ * Plans saved before sales were set by year stored person 1's age at the
+ * sale instead ("sell at 65"). This turns that into the year.
+ */
+export function saleByYear<T extends Partial<Asset>>(x: T, birthYear: number): T {
+  const { sellAtAge, ...rest } = x as T & { sellAtAge?: number | null };
+  if (sellAtAge === undefined) return x;
+  const sellYear = rest.sellYear ?? (typeof sellAtAge === "number" ? birthYear + sellAtAge : null);
+  return { ...rest, sellYear } as T;
 }
 
 function normalizeAssumptions(raw: unknown, base: Plan["assumptions"]): Plan["assumptions"] {

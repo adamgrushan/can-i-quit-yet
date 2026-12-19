@@ -208,7 +208,7 @@ describe("projection", () => {
     const plan = simplePlan(); // person 1 born 1960
     plan.spendingInRetirement = 0;
     plan.accounts = [account({ type: "taxable", balance: 0 })];
-    plan.assets = [asset({ id: "home", name: "Home", value: 500_000, growth: 0, sellAtAge: 68 })];
+    plan.assets = [asset({ id: "home", name: "Home", value: 500_000, growth: 0, sellYear: 2028 })];
     plan.loans = [loan({ balance: 200_000, rate: 0, monthlyPayment: 1_000, securedBy: "home" })];
     const rows = project(plan, 2026).rows;
     const at = (year: number) => rows.find((r) => r.year === year)!;
@@ -224,7 +224,7 @@ describe("projection", () => {
     const plan = simplePlan(); // person 1 born 1960
     plan.spendingInRetirement = 0;
     plan.accounts = [account({ type: "taxable", balance: 0 })];
-    plan.assets = [asset({ id: "home", value: 500_000, growth: 0, sellAtAge: 68, replaceOnSale: true })];
+    plan.assets = [asset({ id: "home", value: 500_000, growth: 0, sellYear: 2028, replaceOnSale: true })];
     plan.loans = [loan({ balance: 200_000, rate: 0, monthlyPayment: 1_000, securedBy: "home" })];
     const rows = project(plan, 2026).rows;
     const after = rows.find((r) => r.year === 2029)!;

@@ -143,7 +143,8 @@ export function Rail({ plan, onChange }: RailProps) {
             key={x.id}
             item={x}
             ageOwner={plan.people.p1.name || "Person 1"}
-            defaultSellAge={plan.people.p1.retireAge}
+            birthYear={plan.people.p1.birthYear}
+            defaultSellYear={plan.people.p1.birthYear + plan.people.p1.retireAge}
             onChange={(next) => set("assets", replaceAt(plan.assets, i, next))}
             onRemove={() => set("assets", removeAt(plan.assets, i))}
           />
@@ -263,7 +264,7 @@ function PersonFields({
           slider={{ min: 40, max: 80, step: 1 }}
         />
         <NumberField
-          label="Plan until age"
+          label="Plan to live to"
           kind="age"
           value={person.lifeExpectancy}
           onChange={(lifeExpectancy) => onChange({ lifeExpectancy })}
@@ -352,7 +353,8 @@ function AccountCard({
       </div>
       {acc.type === "taxable" && (
         <NumberField
-          label="Cost basis (what you paid)"
+          label="How much of this you put in"
+          hint="Only the growth is taxed when you sell."
           kind="money"
           value={acc.costBasis}
           onChange={(costBasis) => patch({ costBasis })}
@@ -522,18 +524,21 @@ function RothConversionCard({
 function AssetCard({
   item,
   ageOwner,
-  defaultSellAge,
+  birthYear,
+  defaultSellYear,
   onChange,
   onRemove,
 }: {
   item: Asset;
   ageOwner: string;
-  defaultSellAge: number;
+  birthYear: number;
+  defaultSellYear: number;
   onChange: (a: Asset) => void;
   onRemove: () => void;
 }) {
   const patch = (p: Partial<Asset>) => onChange({ ...item, ...p });
-  const selling = item.sellAtAge !== null && item.sellAtAge !== undefined;
+  const selling = item.sellYear !== null && item.sellYear !== undefined;
+  const sellYear = item.sellYear ?? defaultSellYear;
   return (
     <ItemCard title={item.name} onRemove={onRemove}>
       <TextField label="Name" value={item.name} onChange={(name) => patch({ name })} />
@@ -544,15 +549,16 @@ function AssetCard({
       <CheckField
         label="Sell it"
         checked={selling}
-        onChange={(on) => patch({ sellAtAge: on ? defaultSellAge : null })}
+        onChange={(on) => patch({ sellYear: on ? defaultSellYear : null })}
       />
       {selling && (
         <>
           <NumberField
-            label={`Sell at ${ageOwner}'s age`}
-            kind="age"
-            value={item.sellAtAge ?? defaultSellAge}
-            onChange={(sellAtAge) => patch({ sellAtAge })}
+            label="Sell in year"
+            kind="year"
+            value={sellYear}
+            onChange={(sellYear) => patch({ sellYear })}
+            hint={`${ageOwner} turns ${sellYear - birthYear} that year`}
           />
           <CheckField
             label="Buy a replacement with the money"

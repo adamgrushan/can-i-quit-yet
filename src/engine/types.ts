@@ -88,8 +88,8 @@ export interface Asset {
   value: number;
   /** Expected yearly appreciation, nominal %. */
   growth: number;
-  /** Sell in the year person 1 reaches this age (null: keep it). Proceeds go to the taxable account. */
-  sellAtAge?: number | null;
+  /** Sell in this year (null: keep it). Proceeds go to the taxable account. */
+  sellYear?: number | null;
   /** On sale, use the money (after paying off its loan) to buy a replacement outright. */
   replaceOnSale?: boolean;
 }

@@ -1,7 +1,9 @@
 // Scenarios are saved in this browser, next to the plan (which is Baseline).
 
 import { newId } from "../engine/defaults";
-import type { Scenario, ScenarioState } from "./types";
+import type { Plan } from "../engine/types";
+import { saleByYear } from "../storage";
+import type { Scenario, ScenarioOverrides, ScenarioState } from "./types";
 
 const KEY = "can-i-quit-yet:scenarios:v1";
 
@@ -19,7 +21,25 @@ export function defaultScenarioState(): ScenarioState {
   };
 }
 
-export function loadScenarios(): ScenarioState {
+/** Scenarios saved before sales were set by year: turn sale ages into years. */
+export function salesByYear(o: ScenarioOverrides, baseline: Plan): ScenarioOverrides {
+  if (!o.assets) return o;
+  const birthYear = o.people?.p1?.birthYear ?? baseline.people.p1.birthYear;
+  const patches = Object.fromEntries(
+    Object.entries(o.assets.patches ?? {}).map(([id, p]) => [id, saleByYear(p, birthYear)]),
+  );
+  return {
+    ...o,
+    assets: {
+      ...o.assets,
+      ...(o.assets.patches ? { patches } : {}),
+      ...(o.assets.added ? { added: o.assets.added.map((x) => saleByYear(x, birthYear)) } : {}),
+    },
+  };
+}
+
+/** Saved scenarios; Baseline is the given plan. */
+export function loadScenarios(baseline: Plan): ScenarioState {
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) {
@@ -30,7 +50,11 @@ export function loadScenarios(): ScenarioState {
         parsed.scenarios.filter((s) => s.isBaseline).length === 1;
       if (valid) {
         const selected = parsed.scenarios.some((s) => s.id === parsed.selectedId);
-        return { ...parsed, selectedId: selected ? parsed.selectedId : BASELINE_ID };
+        return {
+          ...parsed,
+          scenarios: parsed.scenarios.map((s) => ({ ...s, overrides: salesByYear(s.overrides, baseline) })),
+          selectedId: selected ? parsed.selectedId : BASELINE_ID,
+        };
       }
     }
   } catch {

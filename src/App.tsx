@@ -34,7 +34,7 @@ export default function App() {
   // Scenarios mode: a list of scenarios on the far left, stored as changes to
   // the plan (which is Baseline), compared on one spendable-savings chart.
   const [mode, setMode] = useState<Mode>("off");
-  const [scn, setScn] = useState<ScenarioState>(loadScenarios);
+  const [scn, setScn] = useState<ScenarioState>(() => loadScenarios(plan));
   const scenarioMode = mode === "on";
 
   useEffect(() => savePlan(plan), [plan]);

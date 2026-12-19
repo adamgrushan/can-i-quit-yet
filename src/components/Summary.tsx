@@ -36,7 +36,7 @@ export function Summary({ plan, projection, dollars, revealed }: Props) {
             <span className="status-icon" aria-hidden>
               {depleted ? "⚠" : "✓"}
             </span>
-            {depleted ? `Until ${depleted.year}` : "Whole plan"}
+            {depleted ? `Until ${depleted.year}` : "For life"}
           </div>
           <div className="tile-sub">
             {depleted

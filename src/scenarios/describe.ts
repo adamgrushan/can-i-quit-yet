@@ -39,7 +39,7 @@ function personLines(name: string, before: Person, changed: Partial<Person>): st
   if ("name" in changed) out.push(`${before.name || "Person"} renamed ${after.name}`);
   if ("retireAge" in changed) out.push(`${name} retire${s} at ${before.retireAge} → ${after.retireAge}`);
   if ("lifeExpectancy" in changed)
-    out.push(`${name} plan${s} to age ${before.lifeExpectancy} → ${after.lifeExpectancy}`);
+    out.push(`${name} plan${s} to live to ${before.lifeExpectancy} → ${after.lifeExpectancy}`);
   if ("salary" in changed) out.push(moneyChange(`${possessive} salary`, before.salary, after.salary));
   if ("salaryGrowth" in changed)
     out.push(`${possessive} raise ${pct(before.salaryGrowth)} → ${pct(after.salaryGrowth)}`);
@@ -78,14 +78,14 @@ const ACCOUNT_FIELDS: Field<Account> = {
   contribution: (b, a) => `added per year ${compact(b)} → ${compact(a)}`,
   stockPct: (b, a) => `stocks ${b}% → ${a}%`,
   cashPct: (b, a) => `cash ${b}% → ${a}%`,
-  costBasis: (b, a) => `cost basis ${compact(b)} → ${compact(a)}`,
+  costBasis: (b, a) => `amount put in ${compact(b)} → ${compact(a)}`,
   type: (b, a) => `${ACCOUNT_TYPES[b]} → ${ACCOUNT_TYPES[a]}`,
   owner: (b, a) => `owner ${b} → ${a}`,
 };
 const ASSET_FIELDS: Field<Asset> = {
   value: (b, a) => moneyChange("value", b, a),
   growth: (b, a) => `grows ${pct(b)} → ${pct(a)}`,
-  sellAtAge: (b, a) => (a == null ? `kept instead of sold at ${b}` : b == null ? `sold at ${a}` : `sold at ${b} → ${a}`),
+  sellYear: (b, a) => (a == null ? `kept instead of sold in ${b}` : b == null ? `sold in ${a}` : `sold in ${b} → ${a}`),
   replaceOnSale: (_b, a) => (a ? "replaced after the sale" : "not replaced after the sale"),
 };
 const LOAN_FIELDS: Field<Loan> = {

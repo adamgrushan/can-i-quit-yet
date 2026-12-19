@@ -116,7 +116,7 @@ export function otherIncome(fields: Partial<OtherIncome> = {}): OtherIncome {
 }
 
 export function asset(fields: Partial<Asset> = {}): Asset {
-  return { id: newId(), name: "Property", value: 0, growth: 3, sellAtAge: null, replaceOnSale: false, ...fields };
+  return { id: newId(), name: "Property", value: 0, growth: 3, sellYear: null, replaceOnSale: false, ...fields };
 }
 
 export function loan(fields: Partial<Loan> = {}): Loan {

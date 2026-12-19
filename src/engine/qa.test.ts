@@ -38,7 +38,7 @@ function stressPlan(): Plan {
     account({ id: "r1", name: "Roth", type: "roth", owner: "p1", balance: 150_000, stockPct: 100 }),
   ];
   plan.otherIncome = [otherIncome({ name: "Pension", owner: "p2", annual: 12_000, startAge: 60, endAge: 120, inflationAdjusted: false, taxable: true })];
-  plan.assets = [asset({ id: "home", name: "Home", value: 1_500_000, growth: 3, sellAtAge: 65, replaceOnSale: true })];
+  plan.assets = [asset({ id: "home", name: "Home", value: 1_500_000, growth: 3, sellYear: 2033, replaceOnSale: true })];
   plan.loans = [loan({ name: "Mortgage", balance: 220_000, rate: 3.5, monthlyPayment: 2_600, securedBy: "home" })];
   plan.lifeEvents = [
     lifeEvent({ name: "New roof", kind: "once", owner: "p1", amount: 40_000, startAge: 63 }),
@@ -298,6 +298,19 @@ describe("11. saving and reloading", () => {
     expect(p.assumptions.returnDeclineStartAge).toBe(72);
     expect("glideStartAge" in p.assumptions).toBe(false);
   });
+
+  it("older saved plans that sold at an age sell in that year instead", () => {
+    const old = JSON.parse(JSON.stringify(examplePlan()));
+    old.people.p1.birthYear = 1970;
+    old.assets = [
+      { id: "home", name: "Home", value: 500_000, growth: 3, sellAtAge: 65 },
+      { id: "cabin", name: "Cabin", value: 200_000, growth: 3, sellAtAge: null },
+    ];
+    const p = normalizePlan(old);
+    expect(p.assets[0].sellYear).toBe(2035);
+    expect(p.assets[1].sellYear).toBeNull();
+    expect(p.assets.some((x) => "sellAtAge" in x)).toBe(false);
+  });
 });
 
 describe("12. random plans never break", () => {
@@ -319,7 +332,7 @@ describe("12. random plans never break", () => {
       plan.spendingInRetirement = pick(0, 400_000);
       plan.spendingGrowth = pick(0, 8);
       plan.accounts.forEach((a) => (a.balance = pick(0, 3_000_000)));
-      plan.assets[0].sellAtAge = rand() > 0.5 ? Math.round(pick(50, 90)) : null;
+      plan.assets[0].sellYear = rand() > 0.5 ? plan.people.p1.birthYear + Math.round(pick(50, 90)) : null;
       plan.assets[0].replaceOnSale = rand() > 0.5;
       plan.loans[0].balance = pick(0, 2_000_000); // can exceed the home: sale leaves a shortfall
       plan.assumptions.inflation = pick(0, 6);

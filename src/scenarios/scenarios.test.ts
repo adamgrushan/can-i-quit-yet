@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { account, asset, examplePlan, lifeEvent, loan, rothConversion } from "../engine/defaults";
 import type { Plan } from "../engine/types";
 import { applyOverrides, diffPlan, hasOverrides } from "./overrides";
+import { salesByYear } from "./storage";
 import { describeChanges } from "./describe";
 
 const clone = (p: Plan): Plan => structuredClone(p);
@@ -22,7 +23,7 @@ describe("scenario overrides", () => {
     next.accounts[0].balance = 900_000; // edit a Baseline account
     next.accounts = next.accounts.filter((a) => a.name !== "Savings"); // remove one
     next.accounts.push(account({ name: "New Roth", type: "roth", balance: 50_000 })); // add one
-    next.assets[0].sellAtAge = 70;
+    next.assets[0].sellYear = 2040;
     const o = diffPlan(base, next);
     expect(Object.keys(o).sort()).toEqual(["accounts", "assets", "assumptions", "people", "spendingInRetirement"]);
     expect(o.people).toEqual({ p1: { retireAge: 62 } });
@@ -64,19 +65,34 @@ describe("change descriptions", () => {
   it("read in plain words", () => {
     const base = examplePlan();
     base.people.p1.name = "Pat";
-    base.assets = [asset({ id: "home", name: "Home", value: 500_000, sellAtAge: null })];
+    base.assets = [asset({ id: "home", name: "Home", value: 500_000, sellYear: null })];
     const next = clone(base);
     next.people.p1.retireAge = 62;
     next.spendingInRetirement = 102_000; // from 85,000: +20%
     next.assumptions.inflation = 3;
-    next.assets[0].sellAtAge = 70;
+    next.assets[0].sellYear = 2040;
     next.accounts.push(account({ name: "New Roth" }));
     const lines = describeChanges(base, diffPlan(base, next));
     expect(lines).toContain("Pat retires at 65 → 62");
     expect(lines).toContain("Spending in retirement $85K → $102K (+20%)");
     expect(lines).toContain("Inflation 2.5% → 3%");
-    expect(lines).toContain("Home: sold at 70");
+    expect(lines).toContain("Home: sold in 2040");
     expect(lines).toContain("Adds account New Roth");
+  });
+
+  it("saved before sales were by year, sell in the year of that age", () => {
+    const base = examplePlan();
+    base.people.p1.birthYear = 1970;
+    const old = {
+      assets: {
+        patches: { home: { sellAtAge: 62 } },
+        added: [{ ...asset({ name: "Cabin" }), sellYear: undefined, sellAtAge: 70 }],
+      },
+    } as unknown as Parameters<typeof salesByYear>[0];
+    const o = salesByYear(old, base);
+    expect(o.assets?.patches).toEqual({ home: { sellYear: 2032 } });
+    expect(o.assets?.added?.[0].sellYear).toBe(2040);
+    expect("sellAtAge" in (o.assets?.added?.[0] ?? {})).toBe(false);
   });
 
   it("cover life events and Roth conversions", () => {
