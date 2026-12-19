@@ -12,7 +12,9 @@ type View = "chart" | "table";
 
 export default function App() {
   const [plan, setPlan] = useState<Plan>(loadPlan);
-  const [dollars, setDollars] = useState<DollarMode>("today");
+  // Future dollars (the amounts as they'll actually be) is the default; today's
+  // dollars is one click away for comparing against prices now.
+  const [dollars, setDollars] = useState<DollarMode>("future");
   const [view, setView] = useState<View>("chart");
   // The answer stays "???" until Calculate is pressed; after that it updates live.
   // It starts hidden each time the app opens and whenever the plan is replaced.
@@ -106,8 +108,8 @@ export default function App() {
             value={dollars}
             onChange={setDollars}
             options={[
-              { value: "today", label: "Today's dollars" },
               { value: "future", label: "Future dollars" },
+              { value: "today", label: "Today's dollars" },
             ]}
           />
           <Segmented
