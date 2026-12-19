@@ -8,7 +8,7 @@ import { compact } from "../format";
 import type { DollarMode } from "../charts/ProjectionChart";
 import type { Scenario } from "../scenarios/types";
 import { describeChanges } from "../scenarios/describe";
-import { scenarioColor } from "../scenarios/storage";
+import { baselineName, scenarioColor } from "../scenarios/storage";
 
 interface Props {
   scenarios: Scenario[];
@@ -33,6 +33,7 @@ const MAX_LINES = 6;
 export function ScenarioRail(props: Props) {
   const { scenarios, selectedId, baseline, projections, revealed, dollars } = props;
   const [editingId, setEditingId] = useState<string | null>(null);
+  const baseName = baselineName(scenarios);
 
   return (
     <div className="scenarios">
@@ -104,7 +105,7 @@ export function ScenarioRail(props: Props) {
               {!s.isBaseline && (
                 <div className="scenario-changes">
                   {changes.length === 0 ? (
-                    <p className="scenario-same">Same as Baseline</p>
+                    <p className="scenario-same">Same as {baseName}</p>
                   ) : (
                     <ul>
                       {changes.slice(0, MAX_LINES).map((line) => (
@@ -124,6 +125,9 @@ export function ScenarioRail(props: Props) {
                   className="link"
                   onClick={(e) => {
                     e.stopPropagation();
+                    // Select it too, as double-clicking the name does, so the
+                    // editing note names the scenario being renamed.
+                    props.onSelect(s.id);
                     setEditingId(s.id);
                   }}
                 >

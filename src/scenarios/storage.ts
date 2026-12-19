@@ -8,6 +8,8 @@ import type { ListChanges, Scenario, ScenarioOverrides, ScenarioState } from "./
 const KEY = "can-i-quit-yet:scenarios:v1";
 
 export const BASELINE_ID = "baseline";
+/** What Baseline is called until it's renamed. */
+export const DEFAULT_BASELINE_NAME = "Baseline";
 /** Scenario colors are CSS variables --scenario-0 (Baseline) to --scenario-5. */
 export const SCENARIO_COLOR_COUNT = 6;
 
@@ -16,9 +18,17 @@ export const scenarioColor = (index: number) => `var(--scenario-${index % SCENAR
 export function defaultScenarioState(): ScenarioState {
   return {
     version: 1,
-    scenarios: [{ id: BASELINE_ID, name: "Baseline", colorIndex: 0, active: true, isBaseline: true, overrides: {} }],
+    scenarios: [{ id: BASELINE_ID, name: DEFAULT_BASELINE_NAME, colorIndex: 0, active: true, isBaseline: true, overrides: {} }],
     selectedId: BASELINE_ID,
   };
+}
+
+/**
+ * Baseline's current name, for any text that refers to it ("differences from
+ * Baseline", "Same as Baseline"). Baseline can be renamed like any scenario.
+ */
+export function baselineName(scenarios: Scenario[]): string {
+  return scenarios.find((s) => s.isBaseline)?.name?.trim() || DEFAULT_BASELINE_NAME;
 }
 
 /**

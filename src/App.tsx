@@ -12,7 +12,7 @@ import { ComparisonChart } from "./charts/ComparisonChart";
 import { ScenarioRail } from "./components/ScenarioRail";
 import { Scorecard } from "./components/Scorecard";
 import { applyOverrides, diffPlan } from "./scenarios/overrides";
-import { BASELINE_ID, loadScenarios, newScenario, saveScenarios } from "./scenarios/storage";
+import { BASELINE_ID, baselineName, loadScenarios, newScenario, saveScenarios } from "./scenarios/storage";
 import type { ScenarioState } from "./scenarios/types";
 
 type View = "chart" | "table";
@@ -59,6 +59,8 @@ export default function App() {
     [plans, scn.scenarios, scenarioMode],
   );
   const baselineId = scn.scenarios.find((s) => s.isBaseline)?.id ?? BASELINE_ID;
+  // Baseline can be renamed, so text that names it uses its current name.
+  const baseName = baselineName(scn.scenarios);
   // The scenario on screen: the selected one in Scenarios mode, else Baseline.
   const activeId = scenarioMode && plans[scn.selectedId] ? scn.selectedId : baselineId;
   const activePlan = plans[activeId];
@@ -203,13 +205,13 @@ export default function App() {
           <p className="editing-note">
             {activeScenario.isBaseline ? (
               <>
-                Editing <strong>Baseline</strong>. Every scenario follows these numbers except
+                Editing <strong>{baseName}</strong>. Every scenario follows these numbers except
                 what it changes.
               </>
             ) : (
               <>
                 Editing <strong>{activeScenario.name}</strong>. Changes are saved as differences
-                from Baseline.
+                from {baseName}.
               </>
             )}
           </p>

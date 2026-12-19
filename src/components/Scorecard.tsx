@@ -5,7 +5,7 @@ import type { Projection, YearRow } from "../engine/types";
 import { compact } from "../format";
 import type { DollarMode } from "../charts/ProjectionChart";
 import type { Scenario } from "../scenarios/types";
-import { scenarioColor } from "../scenarios/storage";
+import { baselineName, scenarioColor } from "../scenarios/storage";
 
 interface Props {
   scenarios: Scenario[];
@@ -73,6 +73,7 @@ export function Scorecard({ scenarios, projections, dollars, revealed }: Props) 
   ];
 
   const baseline = scenarios.find((s) => s.isBaseline);
+  const baseName = baselineName(scenarios);
   const baseProjection = baseline ? projections[baseline.id] : undefined;
   const shown = scenarios.filter((s) => projections[s.id]?.rows.length);
 
@@ -111,7 +112,7 @@ export function Scorecard({ scenarios, projections, dollars, revealed }: Props) 
                 return (
                   <td key={s.id} className={answerClass}>
                     <span className="score-value">{m.text(p)}</span>
-                    {showDelta && <span className="score-delta">{m.delta!(v! - b!)} vs. Baseline</span>}
+                    {showDelta && <span className="score-delta">{m.delta!(v! - b!)} vs. {baseName}</span>}
                   </td>
                 );
               })}
