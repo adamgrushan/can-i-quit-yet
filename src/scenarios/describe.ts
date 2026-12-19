@@ -5,11 +5,13 @@ import type {
   Account,
   Asset,
   Assumptions,
+  LifeEvent,
   Loan,
   OtherIncome,
   Person,
   PersonId,
   Plan,
+  RothConversion,
 } from "../engine/types";
 import { compact } from "../format";
 import type { ListChanges, ScenarioOverrides } from "./types";
@@ -101,15 +103,44 @@ const INCOME_FIELDS: Field<OtherIncome> = {
   owner: (b, a) => `owner ${b} → ${a}`,
 };
 
+const EVENT_FIELDS: Field<LifeEvent> = {
+  amount: (b, a) => moneyChange("cost", b, a),
+  kind: (_b, a) => (a === "once" ? "one-time" : "every year"),
+  startAge: (b, a) => `at age ${b} → ${a}`,
+  years: (b, a) => `${b} → ${a} years`,
+  owner: (b, a) => `owner ${b} → ${a}`,
+};
+const CONVERSION_FIELDS: Field<RothConversion> = {
+  annual: (b, a) => moneyChange("per year", b, a),
+  startAge: (b, a) => `from age ${b} → ${a}`,
+  endAge: (b, a) => `until age ${b} → ${a}`,
+  owner: (b, a) => `owner ${b} → ${a}`,
+};
+
+const eventSummary = (e: LifeEvent) =>
+  e.kind === "once"
+    ? `${compact(e.amount)} at ${e.startAge}`
+    : `${compact(e.amount)}/yr for ${e.years} yr from ${e.startAge}`;
+const conversionSummary = (c: RothConversion) => `${compact(c.annual)}/yr, ages ${c.startAge}–${c.endAge}`;
+
 function listLines<T extends { id: string; name: string }>(
   base: T[],
   changes: ListChanges<T> | undefined,
   kind: string,
   fields: Field<T>,
+  summary?: (item: T) => string,
 ): string[] {
   if (!changes) return [];
   const out: string[] = [];
-  for (const item of changes.added ?? []) out.push(`Adds ${kind} ${item.name || "(unnamed)"}`);
+  for (const item of changes.added ?? []) {
+    // "Adds Roth conversion", not "Adds Roth conversion Roth conversion".
+    const name = !item.name
+      ? `${kind} (unnamed)`
+      : item.name.toLowerCase().includes(kind.toLowerCase())
+        ? item.name
+        : `${kind} ${item.name}`;
+    out.push(`Adds ${name}${summary ? `: ${summary(item)}` : ""}`);
+  }
   for (const id of changes.removed ?? []) {
     const item = base.find((x) => x.id === id);
     out.push(`Removes ${item?.name || kind}`);
@@ -149,6 +180,10 @@ export function describeChanges(base: Plan, o: ScenarioOverrides): string[] {
   out.push(...listLines(base.otherIncome, o.otherIncome, "income", INCOME_FIELDS));
   out.push(...listLines(base.assets, o.assets, "asset", ASSET_FIELDS));
   out.push(...listLines(base.loans, o.loans, "loan", LOAN_FIELDS));
+  out.push(...listLines(base.lifeEvents, o.lifeEvents, "life event", EVENT_FIELDS, eventSummary));
+  out.push(
+    ...listLines(base.rothConversions, o.rothConversions, "Roth conversion", CONVERSION_FIELDS, conversionSummary),
+  );
   for (const [key, value] of Object.entries(o.assumptions ?? {}) as [keyof Assumptions, never][]) {
     const [label, format] = ASSUMPTION_LABELS[key] ?? [String(key), String];
     out.push(`${label} ${format(base.assumptions[key] as never)} → ${format(value)}`);

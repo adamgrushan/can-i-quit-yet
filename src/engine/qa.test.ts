@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { project, stockReturnFor } from "./project";
 import { computeTax, taxableSocialSecurity, type TaxInput } from "./tax";
 import { rmdDivisor, requiredDistribution } from "./rmd";
-import { account, asset, blankPlan, examplePlan, loan, otherIncome } from "./defaults";
+import { account, asset, blankPlan, examplePlan, lifeEvent, loan, otherIncome, rothConversion } from "./defaults";
 import { normalizePlan } from "../storage";
 import type { Plan, YearRow } from "./types";
 
@@ -40,6 +40,11 @@ function stressPlan(): Plan {
   plan.otherIncome = [otherIncome({ name: "Pension", owner: "p2", annual: 12_000, startAge: 60, endAge: 120, inflationAdjusted: false, taxable: true })];
   plan.assets = [asset({ id: "home", name: "Home", value: 1_500_000, growth: 3, sellAtAge: 65, replaceOnSale: true })];
   plan.loans = [loan({ name: "Mortgage", balance: 220_000, rate: 3.5, monthlyPayment: 2_600, securedBy: "home" })];
+  plan.lifeEvents = [
+    lifeEvent({ name: "New roof", kind: "once", owner: "p1", amount: 40_000, startAge: 63 }),
+    lifeEvent({ name: "Care", kind: "ongoing", owner: "p2", amount: 60_000, startAge: 85, years: 4 }),
+  ];
+  plan.rothConversions = [rothConversion({ owner: "p1", annual: 80_000, startAge: 65, endAge: 72 })];
   plan.assumptions = {
     ...plan.assumptions,
     stockReturn: 7, bondReturn: 4.5, cashReturn: 3, inflation: 2.5, stateTaxRate: 4.4,
@@ -84,10 +89,10 @@ describe("1-2. accounting identities hold every year", () => {
         const where = `${name} ${r.year}`;
         // 1. Money in - money out = saved - shortfall (shortfalls under $50 are ignored as noise).
         const inflow = sumIncome(r);
-        const outflow = r.livingExpenses + r.loanPayments + r.contributions + r.taxes.total;
+        const outflow = r.livingExpenses + r.loanPayments + r.eventExpenses + r.contributions + r.taxes.total;
         expect(near(inflow - outflow, r.saved - r.shortfall, 51), where + " cash flow").toBe(true);
         expect(near(r.totalIncome, inflow), where + " total income").toBe(true);
-        expect(near(r.spending, r.livingExpenses + r.loanPayments), where + " spending").toBe(true);
+        expect(near(r.spending, r.livingExpenses + r.loanPayments + r.eventExpenses), where + " spending").toBe(true);
         // 2. Net worth and non-negative balances.
         const b = r.balances;
         expect(near(b.netWorth, b.investments + b.property - b.debt), where + " net worth").toBe(true);
@@ -320,11 +325,15 @@ describe("12. random plans never break", () => {
       plan.assumptions.inflation = pick(0, 6);
       plan.assumptions.taxBracketsIndexed = rand() > 0.5;
       plan.assumptions.returnDeclinePerYear = rand() > 0.5 ? pick(0, 0.3) : 0;
+      plan.lifeEvents[0].amount = pick(0, 2_000_000);
+      plan.lifeEvents[1].years = Math.round(pick(1, 30));
+      plan.rothConversions[0].owner = rand() > 0.5 ? "p1" : "p2";
+      plan.rothConversions[0].annual = pick(0, 1_000_000);
       const rows = project(plan, START).rows;
       for (const r of rows) {
         const where = `plan ${n} year ${r.year}`;
         const inflow = sumIncome(r);
-        const outflow = r.livingExpenses + r.loanPayments + r.contributions + r.taxes.total;
+        const outflow = r.livingExpenses + r.loanPayments + r.eventExpenses + r.contributions + r.taxes.total;
         for (const v of [inflow, outflow, r.taxes.total, r.balances.netWorth, r.shortfall, r.saved]) {
           expect(Number.isFinite(v), where + " finite").toBe(true);
         }

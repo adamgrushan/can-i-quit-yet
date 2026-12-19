@@ -2,7 +2,17 @@
 // inputs a scenario actually changes are kept, so editing Baseline moves every
 // scenario with it, and the list of differences is exact.
 
-import type { Account, Asset, Assumptions, Loan, OtherIncome, Person, PersonId } from "../engine/types";
+import type {
+  Account,
+  Asset,
+  Assumptions,
+  LifeEvent,
+  Loan,
+  OtherIncome,
+  Person,
+  PersonId,
+  RothConversion,
+} from "../engine/types";
 
 /** Changes to a list of items (accounts, assets...), matched by id. */
 export interface ListChanges<T> {
@@ -25,6 +35,8 @@ export interface ScenarioOverrides {
   otherIncome?: ListChanges<OtherIncome>;
   assets?: ListChanges<Asset>;
   loans?: ListChanges<Loan>;
+  lifeEvents?: ListChanges<LifeEvent>;
+  rothConversions?: ListChanges<RothConversion>;
 }
 
 export interface Scenario {

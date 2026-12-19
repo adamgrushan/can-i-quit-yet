@@ -40,7 +40,7 @@ export const OUTFLOW_SERIES: SeriesDef<OutflowKey>[] = [
 export function cashFlow(row: YearRow) {
   const inflow = INFLOW_SERIES.reduce((s, k) => s + row.income[k.key], 0);
   const outflows: Record<OutflowKey, number> = {
-    spending: row.livingExpenses + row.loanPayments,
+    spending: row.spending,
     taxes: row.taxes.total,
   };
   const outflow = outflows.spending + outflows.taxes;

@@ -53,6 +53,35 @@ export interface OtherIncome {
   taxable: boolean;
 }
 
+/** An unexpected cost: a one-time hit, or an ongoing yearly cost for some years. */
+export interface LifeEvent {
+  id: string;
+  name: string;
+  kind: "once" | "ongoing";
+  /** Whose age the event starts at. */
+  owner: PersonId;
+  /** Cost in today's dollars (per year if ongoing). Rises with inflation. */
+  amount: number;
+  startAge: number;
+  /** Ongoing events: how many years the cost lasts. */
+  years: number;
+}
+
+/**
+ * Moving money from pre-tax accounts to a Roth each year. What's converted is
+ * taxed as ordinary income that year, then grows tax-free in the Roth.
+ */
+export interface RothConversion {
+  id: string;
+  name: string;
+  /** Whose pre-tax accounts are converted, into their own Roth. */
+  owner: PersonId;
+  /** Amount converted each year, in today's dollars. Rises with inflation. */
+  annual: number;
+  startAge: number;
+  endAge: number;
+}
+
 export interface Asset {
   id: string;
   name: string;
@@ -114,6 +143,8 @@ export interface Plan {
   otherIncome: OtherIncome[];
   assets: Asset[];
   loans: Loan[];
+  lifeEvents: LifeEvent[];
+  rothConversions: RothConversion[];
   assumptions: Assumptions;
 }
 
@@ -148,7 +179,11 @@ export interface YearRow {
   /** Everyday spending (not loan payments). */
   livingExpenses: number;
   loanPayments: number;
-  /** livingExpenses + loanPayments: the spending line. */
+  /** Costs of unexpected life events this year. */
+  eventExpenses: number;
+  /** Amount moved from pre-tax accounts to a Roth this year (taxed, not spendable). */
+  rothConversions: number;
+  /** livingExpenses + loanPayments + eventExpenses: spending, before taxes. */
   spending: number;
   contributions: number;
   /** Income left over after spending, taxes and contributions, reinvested. */

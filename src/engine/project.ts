@@ -227,6 +227,25 @@ export function project(plan: Plan, startYear = defaultStartYear()): Projection 
       rmd += amount;
     }
 
+    // Roth conversions, after any RMD (which can't be converted). The amount
+    // moves from the owner's pre-tax accounts to their Roth and is taxed as
+    // ordinary income this year; it isn't spendable cash.
+    let conversions = 0;
+    for (const conv of plan.rothConversions) {
+      const owner = ownerOf(conv.owner);
+      const age = ages[owner];
+      if (age === null || age < conv.startAge || age > conv.endAge) continue;
+      let remaining = Math.max(0, conv.annual) * inflationIndex;
+      for (const acc of accounts) {
+        if (acc.type !== "traditional" || acc.owner !== owner || remaining <= 0) continue;
+        const take = Math.min(acc.balance, remaining);
+        acc.balance -= take;
+        remaining -= take;
+        conversions += take;
+        rothFor(accounts, acc).balance += take;
+      }
+    }
+
     // ---- 2. Outflows -------------------------------------------------------
     const householdRetired = year >= retirementYear;
     let contributions = 0;
@@ -257,7 +276,16 @@ export function project(plan: Plan, startYear = defaultStartYear()): Projection 
     const livingExpenses =
       (householdRetired ? plan.spendingInRetirement : plan.spendingBeforeRetirement) *
       (1 + pct(plan.spendingGrowth)) ** t;
-    const outflows = livingExpenses + loanPayments + contributions + saleShortfall;
+    // Unexpected life events: one-time costs, or yearly costs for some years.
+    let eventExpenses = 0;
+    for (const ev of plan.lifeEvents) {
+      const age = ages[ownerOf(ev.owner)] ?? year - person(ownerOf(ev.owner)).birthYear;
+      const years = ev.kind === "once" ? 1 : Math.max(1, Math.round(ev.years));
+      if (age >= ev.startAge && age < ev.startAge + years) {
+        eventExpenses += Math.max(0, ev.amount) * inflationIndex;
+      }
+    }
+    const outflows = livingExpenses + loanPayments + eventExpenses + contributions + saleShortfall;
     const baseIncome = salary + socialSecurity + otherIncome + rmd;
 
     const filing: FilingStatus = alive.length === 2 ? "mfj" : "single";
@@ -275,7 +303,7 @@ export function project(plan: Plan, startYear = defaultStartYear()): Projection 
         wages,
         taxableWages: Math.max(0, salary - pretaxContributions),
         socialSecurity,
-        otherOrdinary: otherTaxable + rmd + traditionalWithdrawals + interest,
+        otherOrdinary: otherTaxable + rmd + conversions + traditionalWithdrawals + interest,
         investmentInterest: interest,
         capitalGains: gains + qualifiedDividends,
         earlyWithdrawals,
@@ -354,7 +382,9 @@ export function project(plan: Plan, startYear = defaultStartYear()): Projection 
       },
       livingExpenses,
       loanPayments,
-      spending: livingExpenses + loanPayments,
+      eventExpenses,
+      rothConversions: conversions,
+      spending: livingExpenses + loanPayments + eventExpenses,
       contributions,
       saved,
       shortfall,
@@ -385,6 +415,19 @@ export function shareBeforeBirthday(month = 1, day = 1): number {
   const start = Date.UTC(2001, 0, 1); // any non-leap year
   const birthday = Date.UTC(2001, clamp(month, 1, 12) - 1, clamp(day, 1, 31));
   return clamp((birthday - start) / (365 * 86_400_000), 0, 1);
+}
+
+/**
+ * The Roth that a pre-tax account converts into: the owner's first Roth, or a
+ * new one invested like the pre-tax account if they don't have one.
+ */
+function rothFor(accounts: AccountState[], from: AccountState): AccountState {
+  let roth = accounts.find((acc) => acc.type === "roth" && acc.owner === from.owner);
+  if (!roth) {
+    roth = { ...from, type: "roth", balance: 0, basis: 0, contribution: 0 };
+    accounts.push(roth);
+  }
+  return roth;
 }
 
 /** Where leftover money goes: the first taxable account, else cash, else a new taxable account. */

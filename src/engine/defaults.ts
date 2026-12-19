@@ -1,4 +1,4 @@
-import type { Account, Asset, Loan, OtherIncome, Plan } from "./types";
+import type { Account, Asset, LifeEvent, Loan, OtherIncome, Plan, RothConversion } from "./types";
 
 /** A realistic example household so the chart has something to show on first open. */
 export function examplePlan(): Plan {
@@ -41,6 +41,8 @@ export function examplePlan(): Plan {
       account({ name: "Savings", type: "cash", owner: "p1", balance: 45_000 }),
     ],
     otherIncome: [],
+    lifeEvents: [],
+    rothConversions: [],
     assets: [asset({ name: "Home", value: 650_000, growth: 3.5 })],
     loans: [loan({ name: "Mortgage", balance: 185_000, rate: 3.25, monthlyPayment: 1_650 })],
     assumptions: {
@@ -73,6 +75,8 @@ export function blankPlan(): Plan {
     spendingInRetirement: 0,
     accounts: [],
     otherIncome: [],
+    lifeEvents: [],
+    rothConversions: [],
     assets: [],
     loans: [],
   };
@@ -117,4 +121,29 @@ export function asset(fields: Partial<Asset> = {}): Asset {
 
 export function loan(fields: Partial<Loan> = {}): Loan {
   return { id: newId(), name: "Loan", balance: 0, rate: 5, monthlyPayment: 0, securedBy: "", ...fields };
+}
+
+export function lifeEvent(fields: Partial<LifeEvent> = {}): LifeEvent {
+  return {
+    id: newId(),
+    name: "Health emergency",
+    kind: "once",
+    owner: "p1",
+    amount: 50_000,
+    startAge: 75,
+    years: 5,
+    ...fields,
+  };
+}
+
+export function rothConversion(fields: Partial<RothConversion> = {}): RothConversion {
+  return {
+    id: newId(),
+    name: "Roth conversion",
+    owner: "p1",
+    annual: 50_000,
+    startAge: 65,
+    endAge: 72,
+    ...fields,
+  };
 }

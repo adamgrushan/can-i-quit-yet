@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { computeTax, taxableSocialSecurity } from "./tax";
 import { requiredDistribution, rmdStartAge } from "./rmd";
 import { project } from "./project";
-import { account, asset, blankPlan, examplePlan, loan, otherIncome } from "./defaults";
+import { account, asset, blankPlan, examplePlan, lifeEvent, loan, otherIncome, rothConversion } from "./defaults";
 import type { Plan } from "./types";
 
 const baseTax = {
@@ -268,6 +268,61 @@ describe("projection", () => {
     const at74 = result.rows.find((r) => r.ages.p1 === 74)!;
     expect(at74.income.rmd).toBe(0);
     expect(at75.income.rmd).toBeGreaterThan(0);
+  });
+
+  it("charges a one-time life event once, in today's dollars", () => {
+    const plan = simplePlan();
+    plan.assumptions.inflation = 3;
+    plan.accounts = [account({ type: "cash", balance: 10_000_000 })];
+    plan.lifeEvents = [lifeEvent({ kind: "once", amount: 50_000, startAge: 70 })];
+    const rows = project(plan, 2026).rows;
+    const at = (age: number) => rows.find((r) => r.ages.p1 === age)!;
+    expect(at(69).eventExpenses).toBe(0);
+    expect(at(70).eventExpenses).toBeCloseTo(50_000 * at(70).inflationIndex, 5);
+    expect(at(70).spending).toBeCloseTo(at(70).livingExpenses + at(70).eventExpenses, 5);
+    expect(at(71).eventExpenses).toBe(0);
+  });
+
+  it("charges an ongoing life event every year for its length", () => {
+    const plan = simplePlan();
+    plan.accounts = [account({ type: "cash", balance: 10_000_000 })];
+    plan.lifeEvents = [lifeEvent({ kind: "ongoing", amount: 30_000, startAge: 70, years: 3 })];
+    const charged = project(plan, 2026).rows.filter((r) => r.eventExpenses > 0);
+    expect(charged.map((r) => r.ages.p1)).toEqual([70, 71, 72]);
+    for (const r of charged) expect(r.eventExpenses).toBeCloseTo(30_000, 5);
+  });
+
+  it("converts pre-tax money to Roth: taxed as income that year, then tax-free", () => {
+    const base = simplePlan();
+    base.accounts = [
+      account({ type: "cash", balance: 2_000_000 }),
+      account({ type: "traditional", balance: 500_000, stockPct: 0, cashPct: 100 }),
+    ];
+    const plan = structuredClone(base);
+    plan.rothConversions = [rothConversion({ annual: 60_000, startAge: 67, endAge: 68 })];
+    const without = project(base, 2026).rows;
+    const withConv = project(plan, 2026).rows;
+    const at = (rows: typeof without, age: number) => rows.find((r) => r.ages.p1 === age)!;
+
+    // Converted in the two years from 67 to 68, and nowhere else.
+    expect(withConv.filter((r) => r.rothConversions > 0).map((r) => r.ages.p1)).toEqual([67, 68]);
+    // Taxed as ordinary income: same tax as $60K of other ordinary income at 67.
+    const t67 = at(withConv, 67);
+    const expected = computeTax({
+      ...baseTax,
+      filing: "single",
+      otherOrdinary: 60_000,
+      over65Count: 1,
+    });
+    expect(t67.taxes.total - at(without, 67).taxes.total).toBeCloseTo(expected.total, 0);
+    // Not spendable: the only extra money drawn is what pays that tax.
+    expect(t67.income.withdrawals - at(without, 67).income.withdrawals).toBeCloseTo(expected.total, 0);
+    expect(t67.totalIncome - t67.taxes.total).toBeCloseTo(t67.spending, 0);
+    // The money moves: pre-tax down $120K, Roth up $120K.
+    const after = at(withConv, 69).balances;
+    const afterWithout = at(without, 69).balances;
+    expect(afterWithout.traditional - after.traditional).toBeCloseTo(120_000, 0);
+    expect(after.roth).toBeCloseTo(120_000, 0);
   });
 
   it("gives the survivor the larger Social Security benefit", () => {

@@ -15,7 +15,7 @@ const TOP_LEVEL = [
   "spendingGrowth",
 ] as const;
 const PEOPLE: PersonId[] = ["p1", "p2"];
-const LISTS = ["accounts", "otherIncome", "assets", "loans"] as const;
+const LISTS = ["accounts", "otherIncome", "assets", "loans", "lifeEvents", "rothConversions"] as const;
 
 const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b);
 
@@ -91,6 +91,8 @@ export function applyOverrides(base: Plan, o: ScenarioOverrides): Plan {
     otherIncome: applyList(base.otherIncome, o.otherIncome),
     assets: applyList(base.assets, o.assets),
     loans: applyList(base.loans, o.loans),
+    lifeEvents: applyList(base.lifeEvents, o.lifeEvents),
+    rothConversions: applyList(base.rothConversions, o.rothConversions),
   };
 }
 

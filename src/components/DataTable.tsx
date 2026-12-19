@@ -13,14 +13,18 @@ interface Props {
 export function DataTable({ plan, projection, dollars }: Props) {
   const adj = (r: YearRow, v: number) => (dollars === "today" ? v / r.inflationIndex : v);
   const income = (r: YearRow) => r.income;
-  const columns: { label: string; value: (r: YearRow) => number }[] = [
+  const has = (v: (r: YearRow) => number) => projection.rows.some((r) => v(r) > 1);
+  type Column = { label: string; value: (r: YearRow) => number };
+  const allColumns: Column[] = [
     { label: "Salary", value: (r) => income(r).salary },
     { label: "Social Security", value: (r) => income(r).socialSecurity },
     { label: "Pension & other", value: (r) => income(r).other },
     { label: "RMDs", value: (r) => income(r).rmd },
     { label: "Withdrawals", value: (r) => income(r).withdrawals },
     { label: "Taxes", value: (r) => r.taxes.total },
+    { label: "Roth conversions", value: (r) => r.rothConversions },
     { label: "Spending", value: (r) => r.spending },
+    { label: "Life events", value: (r) => r.eventExpenses },
     { label: "Saved", value: (r) => r.saved },
     { label: "Shortfall", value: (r) => r.shortfall },
     { label: "Money in", value: (r) => cashFlow(r).inflow },
@@ -31,6 +35,10 @@ export function DataTable({ plan, projection, dollars }: Props) {
     { label: "Debt", value: (r) => r.balances.debt },
     { label: "Net worth", value: (r) => r.balances.netWorth },
   ];
+  const columns = allColumns.filter(
+    // These two only show when the plan uses them.
+    (c) => !["Roth conversions", "Life events"].includes(c.label) || has(c.value),
+  );
   const ageHeader = plan.hasSpouse ? `Ages (${plan.people.p1.name} / ${plan.people.p2.name})` : "Age";
 
   return (

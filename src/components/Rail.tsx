@@ -3,14 +3,16 @@ import type {
   AccountType,
   Asset,
   Assumptions,
+  LifeEvent,
   Loan,
   OtherIncome,
   Owner,
   Person,
   PersonId,
   Plan,
+  RothConversion,
 } from "../engine/types";
-import { account, asset, loan, otherIncome } from "../engine/defaults";
+import { account, asset, lifeEvent, loan, otherIncome, rothConversion } from "../engine/defaults";
 import { compact } from "../format";
 import { CheckField, DateField, ItemCard, NumberField, SelectField, Section, TextField } from "./fields";
 
@@ -163,6 +165,58 @@ export function Rail({ plan, onChange }: RailProps) {
         ))}
         <button type="button" className="add" onClick={() => set("loans", [...plan.loans, loan()])}>
           + Add loan
+        </button>
+      </Section>
+
+      <Section
+        title="Unexpected life events"
+        summary={plan.lifeEvents.length ? `${plan.lifeEvents.length}` : "None"}
+      >
+        {plan.lifeEvents.map((ev, i) => (
+          <LifeEventCard
+            key={ev.id}
+            item={ev}
+            showOwner={plan.hasSpouse}
+            ownerOptions={ownerOptions}
+            ageOwner={ownerOptions.find((o) => o.value === (plan.hasSpouse ? ev.owner : "p1"))!.label}
+            onChange={(next) => set("lifeEvents", replaceAt(plan.lifeEvents, i, next))}
+            onRemove={() => set("lifeEvents", removeAt(plan.lifeEvents, i))}
+          />
+        ))}
+        <button
+          type="button"
+          className="add"
+          onClick={() => set("lifeEvents", [...plan.lifeEvents, lifeEvent()])}
+        >
+          + Add life event
+        </button>
+      </Section>
+
+      <Section
+        title="Roth conversions"
+        summary={plan.rothConversions.length ? `${plan.rothConversions.length}` : "None"}
+      >
+        {plan.rothConversions.map((c, i) => (
+          <RothConversionCard
+            key={c.id}
+            item={c}
+            showOwner={plan.hasSpouse}
+            ownerOptions={ownerOptions}
+            onChange={(next) => set("rothConversions", replaceAt(plan.rothConversions, i, next))}
+            onRemove={() => set("rothConversions", removeAt(plan.rothConversions, i))}
+          />
+        ))}
+        <button
+          type="button"
+          className="add"
+          onClick={() =>
+            set("rothConversions", [
+              ...plan.rothConversions,
+              rothConversion({ startAge: plan.people.p1.retireAge }),
+            ])
+          }
+        >
+          + Add Roth conversion
         </button>
       </Section>
 
@@ -367,6 +421,100 @@ function OtherIncomeCard({
         onChange={(inflationAdjusted) => patch({ inflationAdjusted })}
       />
       <CheckField label="Taxable" checked={inc.taxable} onChange={(taxable) => patch({ taxable })} />
+    </ItemCard>
+  );
+}
+
+const EVENT_KINDS: { value: LifeEvent["kind"]; label: string }[] = [
+  { value: "once", label: "One-time (acute)" },
+  { value: "ongoing", label: "Every year for a while (chronic)" },
+];
+
+function LifeEventCard({
+  item,
+  showOwner,
+  ownerOptions,
+  ageOwner,
+  onChange,
+  onRemove,
+}: {
+  item: LifeEvent;
+  showOwner: boolean;
+  ownerOptions: { value: PersonId; label: string }[];
+  ageOwner: string;
+  onChange: (e: LifeEvent) => void;
+  onRemove: () => void;
+}) {
+  const patch = (p: Partial<LifeEvent>) => onChange({ ...item, ...p });
+  const ongoing = item.kind === "ongoing";
+  return (
+    <ItemCard title={item.name} onRemove={onRemove}>
+      <TextField label="Name" value={item.name} onChange={(name) => patch({ name })} />
+      <SelectField label="How it hits" value={item.kind} options={EVENT_KINDS} onChange={(kind) => patch({ kind })} />
+      {showOwner && (
+        <SelectField label="Timed by whose age" value={item.owner} options={ownerOptions} onChange={(owner) => patch({ owner })} />
+      )}
+      <NumberField
+        label={ongoing ? "Cost per year" : "Cost"}
+        kind="money"
+        value={item.amount}
+        onChange={(amount) => patch({ amount })}
+        min={0}
+        hint="In today's dollars; it rises with inflation."
+      />
+      <div className="row-2">
+        <NumberField
+          label={`${ongoing ? "Starts at" : "At"} ${ageOwner}'s age`}
+          kind="age"
+          value={item.startAge}
+          onChange={(startAge) => patch({ startAge })}
+        />
+        {ongoing && (
+          <NumberField
+            label="For how many years"
+            kind="plain"
+            value={item.years}
+            onChange={(years) => patch({ years })}
+            min={1}
+          />
+        )}
+      </div>
+    </ItemCard>
+  );
+}
+
+function RothConversionCard({
+  item,
+  showOwner,
+  ownerOptions,
+  onChange,
+  onRemove,
+}: {
+  item: RothConversion;
+  showOwner: boolean;
+  ownerOptions: { value: PersonId; label: string }[];
+  onChange: (c: RothConversion) => void;
+  onRemove: () => void;
+}) {
+  const patch = (p: Partial<RothConversion>) => onChange({ ...item, ...p });
+  return (
+    <ItemCard title={item.name} onRemove={onRemove}>
+      <TextField label="Name" value={item.name} onChange={(name) => patch({ name })} />
+      {showOwner && (
+        <SelectField label="Whose pre-tax accounts" value={item.owner} options={ownerOptions} onChange={(owner) => patch({ owner })} />
+      )}
+      <NumberField
+        label="Convert per year"
+        kind="money"
+        value={item.annual}
+        onChange={(annual) => patch({ annual })}
+        min={0}
+        hint="In today's dollars. Taxed as income the year it's converted, then grows tax-free in the Roth."
+      />
+      <div className="row-2">
+        <NumberField label="From age" kind="age" value={item.startAge} onChange={(startAge) => patch({ startAge })} />
+        <NumberField label="Until age" kind="age" value={item.endAge} onChange={(endAge) => patch({ endAge })} />
+      </div>
     </ItemCard>
   );
 }
