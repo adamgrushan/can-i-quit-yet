@@ -1,4 +1,4 @@
-# Can I Quit Yet?
+# Can I (We) Quit Yet?
 
 A private retirement planner that runs in your web browser. Enter your accounts,
 income, home, loans and spending, and see year by year:
@@ -17,6 +17,8 @@ Everything stays on your computer. Nothing is uploaded or sent anywhere.
    file and click the download button).
 2. Double-click it. It opens in your web browser.
 3. Change any number on the left; the charts update right away.
+4. Press **Calculate** for the answer: YES! or NOT YET. Change a number and it
+   asks again.
 
 Your numbers are saved in that browser automatically. Use **Save to file** to
 keep a copy or move it to another computer, and **Open file** to load it back.

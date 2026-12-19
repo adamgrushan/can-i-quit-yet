@@ -5,6 +5,7 @@ import type { Plan } from "./engine/types";
 import { downloadPlan, loadPlan, readPlanFile, savePlan } from "./storage";
 import { Rail } from "./components/Rail";
 import { Summary } from "./components/Summary";
+import { Header } from "./components/Header";
 import { DataTable } from "./components/DataTable";
 import { ProjectionChart, type DollarMode, type TaxMode } from "./charts/ProjectionChart";
 
@@ -15,9 +16,11 @@ export default function App() {
   const [dollars, setDollars] = useState<DollarMode>("today");
   const [taxMode, setTaxMode] = useState<TaxMode>("before");
   const [view, setView] = useState<View>("chart");
-  // The answer stays "???" until Calculate is pressed; after that it updates live.
-  // It starts hidden each time the app opens and whenever the plan is replaced.
+  // The answer stays hidden until Calculate is pressed. Any change to the plan
+  // hides it again (back to the waiting room); the charts still update live.
   const [revealed, setRevealed] = useState(false);
+  // Counts Calculate presses, so the answer's cartoon replays each time.
+  const [runs, setRuns] = useState(0);
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => savePlan(plan), [plan]);
@@ -25,79 +28,67 @@ export default function App() {
   // The whole app answers one question. Yes means the money lasts the whole plan.
   const canQuit = projection.depletionYear === null;
 
-  const replacePlan = (next: Plan, message: string) => {
-    if (!window.confirm(message)) return;
+  const editPlan = (next: Plan) => {
     setPlan(next);
     setRevealed(false);
   };
 
+  const replacePlan = (next: Plan, message: string) => {
+    if (!window.confirm(message)) return;
+    editPlan(next);
+  };
+
   return (
     <div className="app">
-      <header className="topbar">
-        <div className="brand">
-          <h1>Can I Quit Yet?</h1>
-          {revealed ? (
-            <span
-              // A new key replays the pop-in when the answer flips.
-              key={canQuit ? "yes" : "no"}
-              className={`answer answer-revealed ${canQuit ? "answer-yes" : "answer-no"}`}
-              role="status"
-              aria-live="polite"
+      <Header
+        state={revealed ? (canQuit ? "yes" : "no") : "wait"}
+        run={runs}
+        onCalculate={() => {
+          setRevealed(true);
+          setRuns((n) => n + 1);
+        }}
+        actions={
+          <>
+            <button type="button" onClick={() => downloadPlan(plan)}>
+              Save to file
+            </button>
+            <button type="button" onClick={() => fileRef.current?.click()}>
+              Open file
+            </button>
+            <button
+              type="button"
+              onClick={() => replacePlan(examplePlan(), "Replace your numbers with the example plan?")}
             >
-              {canQuit ? "Yes." : "No."}
-            </span>
-          ) : (
-            <>
-              <span className="answer answer-pending" aria-label="Not calculated yet">
-                ???
-              </span>
-              <button type="button" className="calculate" onClick={() => setRevealed(true)}>
-                Calculate
-              </button>
-            </>
-          )}
-        </div>
-        <div className="actions">
-          <button type="button" onClick={() => downloadPlan(plan)}>
-            Save to file
-          </button>
-          <button type="button" onClick={() => fileRef.current?.click()}>
-            Open file
-          </button>
-          <button
-            type="button"
-            onClick={() => replacePlan(examplePlan(), "Replace your numbers with the example plan?")}
-          >
-            Load example
-          </button>
-          <button
-            type="button"
-            onClick={() => replacePlan(blankPlan(), "Clear all your numbers and start blank?")}
-          >
-            Start blank
-          </button>
-          <input
-            ref={fileRef}
-            type="file"
-            accept="application/json,.json"
-            hidden
-            onChange={async (e) => {
-              const file = e.target.files?.[0];
-              e.target.value = "";
-              if (!file) return;
-              try {
-                setPlan(await readPlanFile(file));
-                setRevealed(false);
-              } catch {
-                window.alert("That file isn't a saved plan.");
-              }
-            }}
-          />
-        </div>
-      </header>
+              Load example
+            </button>
+            <button
+              type="button"
+              onClick={() => replacePlan(blankPlan(), "Clear all your numbers and start blank?")}
+            >
+              Start blank
+            </button>
+            <input
+              ref={fileRef}
+              type="file"
+              accept="application/json,.json"
+              hidden
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (!file) return;
+                try {
+                  editPlan(await readPlanFile(file));
+                } catch {
+                  window.alert("That file isn't a saved plan.");
+                }
+              }}
+            />
+          </>
+        }
+      />
 
       <aside className="rail" aria-label="Your numbers">
-        <Rail plan={plan} onChange={setPlan} />
+        <Rail plan={plan} onChange={editPlan} />
       </aside>
 
       <main className="main">
@@ -141,6 +132,7 @@ export default function App() {
           )}
         </section>
 
+        <p className="notes">Your numbers stay on this computer. Not financial advice. Just math.</p>
       </main>
     </div>
   );

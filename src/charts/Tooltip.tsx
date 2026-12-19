@@ -4,7 +4,7 @@ import { money } from "../format";
 import { INCOME_SERIES, INFLOW_SERIES, WORTH_SERIES, cashFlow } from "./series";
 import type { DollarMode, Panel, TaxMode } from "./ProjectionChart";
 
-const WIDTH = 280;
+const WIDTH = 310;
 
 interface Props {
   row: YearRow;

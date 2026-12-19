@@ -1,0 +1,283 @@
+// The header cartoons: the couple on walkers in the waiting room, cheering
+// (YES!) or drooping (NOT YET.). Ported from the brand doc (draft 7). Each
+// scene is an SVG string with characters and props only, no backdrop: the
+// header's own background plays the wall. Animation classes start with "cz-"
+// and run when the wrapper has the "play" class (see styles.css).
+
+export type HeaderState = "wait" | "yes" | "no";
+
+const INK = "#1b1b1b";
+
+/** Tennis ball: optic yellow, white seams, thin olive edge, soft shading. */
+function ball(x: number, y: number, r: number) {
+  const pt = (a: number) =>
+    `${(x + r * 0.72 * Math.cos((a * Math.PI) / 180)).toFixed(2)},${(y + r * 0.72 * Math.sin((a * Math.PI) / 180)).toFixed(2)}`;
+  return (
+    `<circle cx="${x}" cy="${y}" r="${r}" fill="#d4e935" stroke="#7d8c14" stroke-width="${Math.max(0.9, r * 0.1).toFixed(2)}"/>` +
+    `<path d="M${pt(10)} A${r * 0.72},${r * 0.72} 0 0 1 ${pt(110)}" fill="none" stroke="#a9bd1c" stroke-width="${(r * 0.38).toFixed(2)}" stroke-linecap="round" opacity=".75"/>` +
+    `<circle cx="${x - r * 0.38}" cy="${y - r * 0.42}" r="${r * 0.2}" fill="#fff" opacity=".55"/>` +
+    `<path d="M${x - r * 0.62},${y - r * 0.78} Q${x - r * 0.02},${y} ${x - r * 0.62},${y + r * 0.78} M${x + r * 0.62},${y - r * 0.78} Q${x + r * 0.02},${y} ${x + r * 0.62},${y + r * 0.78}" fill="none" stroke="#fff" stroke-width="${(r * 0.17).toFixed(2)}" stroke-linecap="round"/>`
+  );
+}
+
+/* Drawing kit: each part draws its black outline, then its fill, back to front. */
+const O = 2.4;
+const CAP = 'stroke-linecap="round" stroke-linejoin="round"';
+const L = (d: string, c: string, w: number) =>
+  `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${w + 2 * O}" ${CAP}/><path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" ${CAP}/>`;
+const S = (d: string, c: string) =>
+  `<path d="${d}" fill="${c}" stroke="${INK}" stroke-width="${2 * O}" stroke-linejoin="round"/>`;
+const C = (x: number, y: number, r: number, c: string) =>
+  `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="${INK}" stroke-width="${2 * O}"/>`;
+const line = (d: string, c: string, w: number) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" ${CAP}/>`;
+
+const A = {
+  skin: "#ffc9a3",
+  nose: "#ffb48a",
+  skin2: "#e3a271",
+  nose2: "#d8915d",
+  hair: "#fff",
+  herHair: "#ece6ff",
+  hisTop: "#3ba3e0",
+  hisTop2: "#2a86c0",
+  pants: "#9a7650",
+  shoe: "#3a2a20",
+  herTop: "#f59ac2",
+  herTop2: "#e27aa8",
+  dress: "#ef4b3c",
+  walker: "#dfe5ea",
+  walkerFar: "#aab5c0",
+  grip: "#3a3a3a",
+  glass: "rgba(255,255,255,.55)",
+  blush: "#ff6b6b",
+  bag: "#7a4fc0",
+  clasp: "#ffd23f",
+};
+
+type Pose = "cheer" | undefined;
+
+/* ---- Side view (standing at their walkers) ---- */
+
+function walker(x0: number, x1: number, top: number, dy: number, col: string) {
+  const y = (t: number) => t - dy;
+  const mid = top * 0.45;
+  return (
+    L(`M${x0},${y(top)} L${x0 - 4},${y(-12)}`, col, 5) +
+    L(`M${x1},${y(top)} L${x1 + 6},${y(-12)}`, col, 5) +
+    L(`M${x0 - 1},${y(mid)} L${x1 + 3},${y(mid)}`, col, 4.5) +
+    L(`M${x0 - 2},${y(top)} L${x1},${y(top)}`, col, 5) +
+    L(`M${x0},${y(top)} L${x0 + 14},${y(top)}`, A.grip, 8) +
+    ball(x0 - 4, y(-9.5), 9.5) +
+    ball(x1 + 6, y(-9.5), 9.5)
+  );
+}
+
+function hisHead() {
+  return (
+    C(42, -184, 20, A.skin) + C(24, -192, 6, A.hair) + C(22, -182, 6.5, A.hair) + C(25, -172, 5.5, A.hair) + C(32, -181, 5, A.skin) +
+    L("M47,-198 L58,-200", A.hair, 4) +
+    `<circle cx="54" cy="-189" r="7.5" fill="${A.glass}" stroke="${INK}" stroke-width="2.4"/>` +
+    line("M46.5,-188 L34,-185", INK, 2) +
+    `<circle cx="55.5" cy="-189" r="1.9" fill="${INK}"/>` +
+    C(62, -181, 6.5, A.nose) +
+    L("M50,-172 Q57,-167 65,-172", A.hair, 5) +
+    line("M53,-164 Q57,-161 61,-164", INK, 2)
+  );
+}
+
+function herHead() {
+  let s = C(34, -163, 17, A.skin2);
+  for (const [x, y, r] of [[20, -172, 8], [28, -180, 8.5], [38, -182, 8], [47, -177, 6.5], [16, -161, 7.5], [20, -150, 6]]) s += C(x, y, r, A.herHair);
+  return (
+    s +
+    C(26, -160, 4.2, A.skin2) +
+    `<circle cx="26" cy="-154" r="2.2" fill="#fff" stroke="${INK}" stroke-width="1"/>` +
+    `<circle cx="44" cy="-166" r="6.5" fill="${A.glass}" stroke="${INK}" stroke-width="2.2"/>` +
+    line("M37.5,-165 L28,-162", INK, 1.8) +
+    `<circle cx="45.5" cy="-166" r="1.7" fill="${INK}"/>` +
+    C(52, -160, 4.5, A.nose2) +
+    `<circle cx="43" cy="-155" r="3.8" fill="${A.blush}" opacity=".6"/>` +
+    line("M43,-150 Q47,-147 51,-150", INK, 1.8)
+  );
+}
+
+function him(pose: Pose) {
+  let s = walker(71, 107, -117, 3, A.walkerFar);
+  s += L("M20,-152 L36,-122 L66,-115", A.hisTop2, 13) + C(68, -115, 6, A.skin);
+  s += L("M-2,-90 L-8,-48 L-12,-14", A.pants, 19) + L("M-22,-5 L-2,-5", A.shoe, 11);
+  s += L("M4,-90 L12,-48 L14,-14", A.pants, 19) + L("M6,-5 L28,-5", A.shoe, 11);
+  s += S("M-14,-86 C-22,-118 -12,-158 12,-168 C30,-174 42,-160 40,-142 C38,-122 30,-102 20,-86 Z", A.hisTop);
+  for (const [x, y] of [[34, -140], [32, -124], [27, -108]]) s += `<circle cx="${x}" cy="${y}" r="2.2" fill="${INK}"/>`;
+  s += L("M28,-164 L36,-174", A.skin, 11) + hisHead() + walker(64, 100, -114, 0, A.walker);
+  return (
+    s +
+    (pose === "cheer"
+      ? L("M24,-150 L58,-150 L80,-184", A.hisTop, 13) + C(82, -187, 7, A.skin)
+      : L("M24,-150 L42,-120 L70,-112", A.hisTop, 13) + C(72, -112, 6.5, A.skin))
+  );
+}
+
+function her(pose: Pose) {
+  let s = walker(61, 95, -103, 3, A.walkerFar);
+  s += L("M18,-134 L31,-108 L56,-103", A.herTop2, 11) + C(58, -103, 5.5, A.skin2);
+  s += L("M-2,-50 L-6,-13", A.skin2, 9) + L("M-15,-4.5 L-1,-4.5", A.shoe, 9) + L("M6,-50 L12,-13", A.skin2, 9) + L("M6,-4.5 L22,-4.5", A.shoe, 9);
+  s += S("M-12,-90 L22,-90 L31,-47 Q8,-41 -21,-47 Z", A.dress);
+  s += S("M-13,-86 C-18,-112 -8,-138 12,-146 C26,-151 34,-140 32,-126 C30,-110 26,-98 22,-86 Z", A.herTop);
+  s += L("M24,-144 L30,-152", A.skin2, 9) + herHead() + walker(54, 88, -100, 0, A.walker);
+  s += L("M69,-90 Q76,-108 83,-90", INK, 2.5) + S("M64,-90 H88 L86,-72 Q86,-68 82,-68 H70 Q66,-68 66,-72 Z", A.bag) + `<circle cx="76" cy="-87" r="2.2" fill="${A.clasp}"/>`;
+  return (
+    s +
+    (pose === "cheer"
+      ? L("M20,-132 L46,-130 L64,-164", A.herTop, 11) + C(66, -167, 6, A.skin2)
+      : L("M20,-132 L34,-106 L60,-100", A.herTop, 11) + C(62, -100, 5.5, A.skin2))
+  );
+}
+
+/** He stands at x, she stands 150 units ahead. cls animates each figure. */
+function couple(x: number, y: number, sc: number, opt: { pose?: Pose; cls: [string, string] }) {
+  const [c1, c2] = opt.cls;
+  const sh = (cx: number) => `<ellipse cx="${cx}" cy="1" rx="62" ry="5" fill="#000" opacity=".18"/>`;
+  return (
+    `<g transform="translate(${x} ${y}) scale(${sc})">` +
+    `<g>${sh(40)}<g class="cz-fig ${c1}"><g>${him(opt.pose)}</g></g></g>` +
+    `<g transform="translate(150 0)">${sh(36)}<g class="cz-fig ${c2}"><g>${her(opt.pose)}</g></g></g>` +
+    `</g>`
+  );
+}
+
+/* ---- Front view (sitting), seat at y=0 ---- */
+
+function himSeated() {
+  let s =
+    L("M-11,8 L-12,52", A.pants, 17) +
+    L("M11,8 L12,52", A.pants, 17) +
+    `<ellipse cx="-14" cy="57" rx="12" ry="6.5" fill="${A.shoe}" stroke="${INK}" stroke-width="4.8"/><ellipse cx="14" cy="57" rx="12" ry="6.5" fill="${A.shoe}" stroke="${INK}" stroke-width="4.8"/>` +
+    S("M-27,-14 H27 Q31,-14 31,-8 V8 Q31,14 25,14 H-25 Q-31,14 -31,8 V-8 Q-31,-14 -27,-14 Z", A.pants) +
+    S("M-28,-12 C-32,-50 -26,-76 0,-80 C26,-76 32,-50 28,-12 Z", A.hisTop) +
+    S("M-9,-79 L0,-63 L9,-79 Z", "#fff");
+  for (const y of [-56, -42, -28]) s += `<circle cx="0" cy="${y}" r="2.2" fill="${INK}"/>`;
+  s +=
+    L("M-24,-70 L-34,-40 L-19,-4", A.hisTop2, 13) +
+    L("M24,-70 L34,-40 L19,-4", A.hisTop2, 13) +
+    C(-19, -3, 6.5, A.skin) +
+    C(19, -3, 6.5, A.skin);
+  const head =
+    L("M0,-80 L0,-88", A.skin, 12) +
+    C(0, -106, 21, A.skin) +
+    C(-20, -114, 6.5, A.hair) + C(-23, -103, 6, A.hair) + C(20, -114, 6.5, A.hair) + C(23, -103, 6, A.hair) +
+    C(-21, -100, 5, A.skin) + C(21, -100, 5, A.skin) +
+    L("M-14,-121 L-4,-120", A.hair, 4) + L("M14,-121 L4,-120", A.hair, 4) +
+    `<circle cx="-8" cy="-110" r="7.5" fill="${A.glass}" stroke="${INK}" stroke-width="2.4"/><circle cx="8" cy="-110" r="7.5" fill="${A.glass}" stroke="${INK}" stroke-width="2.4"/>` +
+    line("M-1,-110 H1", INK, 2.4) +
+    `<circle cx="-8" cy="-110" r="1.9" fill="${INK}"/><circle cx="8" cy="-110" r="1.9" fill="${INK}"/>` +
+    C(0, -100, 5.5, A.nose) +
+    S("M-13,-92 Q-6,-98 0,-95 Q6,-98 13,-92 Q6,-88 0,-91 Q-6,-88 -13,-92 Z", A.hair) +
+    line("M-4,-85 Q0,-83 4,-85", INK, 2);
+  return s + `<g class="cz-peek">${head}</g>`;
+}
+
+function herSeated() {
+  let s =
+    L("M-10,10 L-11,50", A.skin2, 11) +
+    L("M10,10 L11,50", A.skin2, 11) +
+    `<ellipse cx="-12" cy="55" rx="10" ry="6" fill="${A.shoe}" stroke="${INK}" stroke-width="4.8"/><ellipse cx="12" cy="55" rx="10" ry="6" fill="${A.shoe}" stroke="${INK}" stroke-width="4.8"/>` +
+    S("M-30,-16 H30 L34,14 Q0,20 -34,14 Z", A.dress) +
+    S("M-25,-14 C-28,-46 -23,-68 0,-72 C23,-68 28,-46 25,-14 Z", A.herTop);
+  for (let t = -3; t <= 3; t++) s += `<circle cx="${t * 3.6}" cy="${-62 - t * t * 0.9}" r="2" fill="#fff" stroke="${INK}" stroke-width="1"/>`;
+  s +=
+    L("M-21,-62 L-29,-34 L-12,-7", A.herTop2, 11) +
+    L("M21,-62 L29,-34 L12,-7", A.herTop2, 11) +
+    L("M-8,-16 Q0,-30 8,-16", INK, 2.5) +
+    S("M-15,-16 H15 L13,2 Q13,6 9,6 H-9 Q-13,6 -13,2 Z", A.bag) +
+    `<circle cx="0" cy="-12" r="2.2" fill="${A.clasp}"/>` +
+    C(-13, -7, 5.5, A.skin2) +
+    C(13, -7, 5.5, A.skin2);
+  let head = L("M0,-72 L0,-80", A.skin2, 10) + C(0, -96, 18, A.skin2);
+  for (const [x, y, r] of [[-20, -96, 8], [20, -95, 8], [-16, -108, 9], [-6, -116, 9.5], [7, -116, 9.5], [17, -107, 9]]) head += C(x, y, r, A.herHair);
+  head +=
+    `<circle cx="-18" cy="-88" r="2.4" fill="#fff" stroke="${INK}" stroke-width="1"/><circle cx="18" cy="-88" r="2.4" fill="#fff" stroke="${INK}" stroke-width="1"/>` +
+    `<circle cx="-7" cy="-96" r="6.5" fill="${A.glass}" stroke="${INK}" stroke-width="2.2"/><circle cx="7" cy="-96" r="6.5" fill="${A.glass}" stroke="${INK}" stroke-width="2.2"/>` +
+    line("M-0.5,-96 H0.5", INK, 2.2) +
+    `<circle cx="-7" cy="-96" r="1.7" fill="${INK}"/><circle cx="7" cy="-96" r="1.7" fill="${INK}"/>` +
+    `<circle cx="-12" cy="-86" r="3.6" fill="${A.blush}" opacity=".6"/><circle cx="12" cy="-86" r="3.6" fill="${A.blush}" opacity=".6"/>` +
+    C(0, -89, 4, A.nose2) +
+    line("M-5,-81 Q0,-77 5,-81", INK, 1.8);
+  return s + `<g class="cz-peek cz-b">${head}</g>`;
+}
+
+function walkerFront(x0: number, x1: number, top: number) {
+  const fl = 262;
+  const mid = top + (fl - top) * 0.5;
+  return (
+    L(`M${x0 + 3},${top} L${x0},${fl - 12}`, A.walker, 5) +
+    L(`M${x1 - 3},${top} L${x1},${fl - 12}`, A.walker, 5) +
+    L(`M${x0 + 3},${top} L${x1 - 3},${top}`, A.walker, 5) +
+    L(`M${x0 + 1.5},${mid} L${x1 - 1.5},${mid}`, A.walker, 4.5) +
+    L(`M${x0 + 3},${top} L${x0 + 3},${top + 12}`, A.grip, 8) +
+    L(`M${x1 - 3},${top} L${x1 - 3},${top + 12}`, A.grip, 8) +
+    ball(x0, fl - 9.5, 9.5) +
+    ball(x1, fl - 9.5, 9.5)
+  );
+}
+
+/* ---- Scenes ---- */
+
+/** Waiting room: on the couch, walkers parked at each side. They glance around. */
+function waitScene() {
+  const couch = "#ffd23f";
+  return (
+    walkerFront(20, 60, 172) +
+    walkerFront(380, 420, 172) +
+    `<rect x="92" y="128" width="256" height="86" rx="18" fill="${couch}" stroke="${INK}" stroke-width="3.5"/><path d="M220,138 V204" stroke="${INK}" stroke-width="2.5"/>` +
+    `<rect x="88" y="196" width="264" height="38" rx="10" fill="${couch}" stroke="${INK}" stroke-width="3.5"/><path d="M100,234 V256 M340,234 V256" stroke="${INK}" stroke-width="6" stroke-linecap="round"/>` +
+    `<rect x="70" y="158" width="38" height="84" rx="16" fill="${couch}" stroke="${INK}" stroke-width="3.5"/><rect x="332" y="158" width="38" height="84" rx="16" fill="${couch}" stroke="${INK}" stroke-width="3.5"/>` +
+    `<g transform="translate(168 200)">${himSeated()}</g><g transform="translate(272 200)">${herSeated()}</g>`
+  );
+}
+
+/** Yes: confetti falls and they dance. */
+function yesScene() {
+  let seed = 11;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const x0 = 24, xw = 260, yh = 90, y0 = 90;
+  const cols = ["#ef4b3c", "#3ba3e0", "#d4e935", "#f59ac2", "#7a4fc0", "#ffd23f"];
+  let cf = "";
+  for (let i = 0; i < 26; i++) {
+    const x = x0 + rnd() * xw, y = y0 + rnd() * yh, a = rnd() * 180;
+    cf += `<rect class="cz-cf" x="${x.toFixed(0)}" y="${y.toFixed(0)}" width="9" height="15" rx="1.5" fill="${cols[i % 6]}" stroke="${INK}" stroke-width="2" transform="rotate(${a.toFixed(0)} ${(x + 4).toFixed(0)} ${(y + 7).toFixed(0)})" style="--d:${(rnd() * 1.1).toFixed(2)}s;--t:${(2 + rnd() * 0.9).toFixed(2)}s;--r:${(300 + rnd() * 500).toFixed(0)}deg"/>`;
+  }
+  return couple(46, 268, 0.82, { pose: "cheer", cls: ["cz-dance", "cz-dance cz-b"] }) + `<g>${cf}</g>`;
+}
+
+/** Not yet: they droop at the office, the monitor's chart goes down and the clock ticks. */
+function noScene() {
+  let s = `<circle cx="220" cy="62" r="30" fill="#fff" stroke="${INK}" stroke-width="3.5"/>`;
+  for (let i = 0; i < 12; i++) {
+    const a = (i * Math.PI) / 6;
+    s += `<circle cx="${(220 + 23 * Math.cos(a)).toFixed(1)}" cy="${(62 + 23 * Math.sin(a)).toFixed(1)}" r="1.6" fill="${INK}"/>`;
+  }
+  s +=
+    `<path d="M220,62 L233,69" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>` +
+    `<g transform="translate(220 62)"><g class="cz-tick"><circle r="27" fill="none"/><path d="M0,5 V-22" stroke="#ef4b3c" stroke-width="2.5" stroke-linecap="round"/></g></g>` +
+    `<circle cx="220" cy="62" r="3" fill="${INK}"/>`;
+  s +=
+    `<rect x="300" y="176" width="134" height="14" fill="#c98a4e" stroke="${INK}" stroke-width="3"/><path d="M310,190 V262 M424,190 V262" stroke="${INK}" stroke-width="4"/>` +
+    `<rect x="340" y="110" width="80" height="54" rx="4" fill="#3ba3e0" stroke="${INK}" stroke-width="3"/><path d="M380,164 V176" stroke="${INK}" stroke-width="4"/>` +
+    `<polyline class="cz-line" pathLength="1" points="350,122 364,128 378,125 392,142 410,154" fill="none" stroke="#ef4b3c" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>` +
+    `<path d="M308,176 L311,160 H327 L330,176 Z" fill="#ef4b3c" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M319,160 C315,146 305,146 302,156 M319,160 C324,146 334,148 336,158" fill="none" stroke="#2e8b57" stroke-width="3.5" stroke-linecap="round"/>`;
+  return s + couple(40, 268, 0.8, { cls: ["cz-droop", "cz-droop cz-b"] });
+}
+
+/** Crop of each scene that the header shows, bottom-aligned on the header's edge. */
+const VIEWBOX: Record<HeaderState, string> = { wait: "10 62 420 201", yes: "18 88 276 181", no: "15 28 425 241" };
+const SCENE: Record<HeaderState, () => string> = { wait: waitScene, yes: yesScene, no: noScene };
+
+export function sceneSvg(state: HeaderState) {
+  return `<svg viewBox="${VIEWBOX[state]}" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">${SCENE[state]()}</svg>`;
+}
+
+/** The wordmark's question mark, with a tennis ball for the dot. */
+export function questionMarkSvg() {
+  const d = "M8,30 C8,9 37,7 37,30 C37,46 22,46 22,62 L22,65";
+  return `<svg class="qm" viewBox="0 0 44 100" aria-hidden="true" focusable="false"><path d="${d}" fill="none" stroke="${INK}" stroke-width="20" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round"/>${ball(22, 87, 11)}</svg>`;
+}
