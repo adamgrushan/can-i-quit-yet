@@ -296,6 +296,33 @@ button {
   background: var(--sun);
 }
 
+/* "Replace your numbers…?" takes the buttons' place until answered. */
+.confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.confirm-text {
+  background: #fff;
+  border-radius: 9px;
+  padding: 5px 11px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.actions .confirm-yes {
+  background: var(--tom);
+  color: #fff;
+}
+
+.actions .confirm-yes:hover {
+  background: #d83a2c;
+}
+
 @media (max-width: 1100px) {
   .topbar {
     grid-template-columns: 150px auto minmax(0, 1fr);

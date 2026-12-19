@@ -31,6 +31,16 @@ export default function App() {
   // Counts Calculate presses, so the answer's cartoon replays each time.
   const [runs, setRuns] = useState(0);
   const fileRef = useRef<HTMLInputElement>(null);
+  // Questions and notices show in the header's button row, not as browser
+  // pop-ups: some browsers (like the one built into Claude) don't show
+  // pop-ups and answer "no".
+  const [asking, setAsking] = useState<{ question: string; yes: string; next: Plan } | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(null), 6000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
   // Scenarios mode: a list of scenarios on the far left, stored as changes to
   // the plan (which is Baseline), compared on one net worth chart.
   const [mode, setMode] = useState<Mode>("off");
@@ -99,9 +109,9 @@ export default function App() {
       return { ...prev, scenarios: [...prev.scenarios, s], selectedId: s.id };
     });
 
-  const replacePlan = (next: Plan, message: string) => {
-    if (!window.confirm(message)) return;
-    editPlan(next);
+  const replacePlan = (next: Plan, question: string, yes: string) => {
+    setNotice(null);
+    setAsking({ next, question, yes });
   };
 
   return (
@@ -114,42 +124,68 @@ export default function App() {
           setRuns((n) => n + 1);
         }}
         actions={
-          <>
-            <button type="button" onClick={() => downloadPlan(plan)}>
-              Save to file
-            </button>
-            <button type="button" onClick={() => fileRef.current?.click()}>
-              Open file
-            </button>
-            <button
-              type="button"
-              onClick={() => replacePlan(examplePlan(), "Replace your numbers with the example plan?")}
-            >
-              Load example
-            </button>
-            <button
-              type="button"
-              onClick={() => replacePlan(blankPlan(), "Clear all your numbers and start blank?")}
-            >
-              Start blank
-            </button>
-            <input
-              ref={fileRef}
-              type="file"
-              accept="application/json,.json"
-              hidden
-              onChange={async (e) => {
-                const file = e.target.files?.[0];
-                e.target.value = "";
-                if (!file) return;
-                try {
-                  editPlan(await readPlanFile(file));
-                } catch {
-                  window.alert("That file isn't a saved plan.");
+          asking ? (
+            <div className="confirm" role="group" aria-label={asking.question}>
+              <span className="confirm-text">{asking.question}</span>
+              <button
+                type="button"
+                className="confirm-yes"
+                onClick={() => {
+                  editPlan(asking.next);
+                  setAsking(null);
+                }}
+              >
+                {asking.yes}
+              </button>
+              <button type="button" autoFocus onClick={() => setAsking(null)}>
+                Cancel
+              </button>
+            </div>
+          ) : (
+            <>
+              {notice && (
+                <span className="confirm-text" role="status">
+                  {notice}
+                </span>
+              )}
+              <button type="button" onClick={() => downloadPlan(plan)}>
+                Save to file
+              </button>
+              <button type="button" onClick={() => fileRef.current?.click()}>
+                Open file
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  replacePlan(examplePlan(), "Replace your numbers with the example plan?", "Yes, replace")
                 }
-              }}
-            />
-          </>
+              >
+                Load example
+              </button>
+              <button
+                type="button"
+                onClick={() => replacePlan(blankPlan(), "Clear all your numbers and start blank?", "Yes, clear")}
+              >
+                Start blank
+              </button>
+              <input
+                ref={fileRef}
+                type="file"
+                accept="application/json,.json"
+                hidden
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = "";
+                  if (!file) return;
+                  try {
+                    editPlan(await readPlanFile(file));
+                  } catch {
+                    setNotice("That file isn't a saved plan.");
+                  }
+                }}
+              />
+            </>
+          )
         }
       />
 
