@@ -2,7 +2,7 @@
 // anywhere. Plans can also be saved to and opened from a file.
 
 import { examplePlan, newId } from "./engine/defaults";
-import type { Asset, Plan } from "./engine/types";
+import type { Asset, LifeEvent, PersonId, Plan } from "./engine/types";
 
 // Kept from the app's original name so plans already saved in browsers still load.
 const KEY = "wealth-advisor:plan:v1";
@@ -33,12 +33,12 @@ export function normalizePlan(raw: unknown): Plan {
   const list = <T extends { id: string }>(xs: unknown, template: () => T): T[] =>
     Array.isArray(xs) ? xs.map((x) => ({ ...template(), ...(x as T), id: (x as T)?.id || newId() })) : [];
   const p1 = { ...base.people.p1, ...(r.people?.p1 ?? {}) };
+  const p2 = { ...base.people.p2, ...(r.people?.p2 ?? {}) };
+  const hasSpouse = Boolean(r.hasSpouse ?? base.hasSpouse);
+  const birthYears = { p1: p1.birthYear, p2: hasSpouse ? p2.birthYear : p1.birthYear };
   return {
-    hasSpouse: Boolean(r.hasSpouse ?? base.hasSpouse),
-    people: {
-      p1,
-      p2: { ...base.people.p2, ...(r.people?.p2 ?? {}) },
-    },
+    hasSpouse,
+    people: { p1, p2 },
     spendingBeforeRetirement: num(r.spendingBeforeRetirement, base.spendingBeforeRetirement),
     spendingInRetirement: num(r.spendingInRetirement, base.spendingInRetirement),
     // Older plans grew spending with inflation.
@@ -66,11 +66,10 @@ export function normalizePlan(raw: unknown): Plan {
       id: "",
       name: "Life event",
       kind: "once" as const,
-      owner: "p1" as const,
       amount: 0,
-      startAge: 75,
+      startYear: p1.birthYear + 75,
       years: 1,
-    })),
+    })).map((x) => eventByYear(x, birthYears)),
     rothConversions: list(r.rothConversions, () => ({
       id: "",
       name: "Roth conversion",
@@ -80,8 +79,19 @@ export function normalizePlan(raw: unknown): Plan {
       endAge: 72,
     })),
     loans: list(r.loans, () => ({ id: "", name: "Loan", balance: 0, rate: 5, monthlyPayment: 0, securedBy: "" })),
-    assumptions: normalizeAssumptions(r.assumptions, base.assumptions),
+    assumptions: normalizeAssumptions(r.assumptions, base.assumptions, p1.birthYear),
   };
+}
+
+/**
+ * Plans saved before life events were set by year stored the age of one
+ * person ("at Pat's age 75") instead. This turns that into the year.
+ */
+export function eventByYear<T extends Partial<LifeEvent>>(x: T, birthYears: Record<PersonId, number>): T {
+  const { startAge, owner, ...rest } = x as T & { startAge?: number; owner?: PersonId };
+  if (startAge === undefined && owner === undefined) return x;
+  if (typeof startAge !== "number") return rest as T;
+  return { ...rest, startYear: birthYears[owner === "p2" ? "p2" : "p1"] + startAge } as T;
 }
 
 /**
@@ -95,8 +105,15 @@ export function saleByYear<T extends Partial<Asset>>(x: T, birthYear: number): T
   return { ...rest, sellYear } as T;
 }
 
-function normalizeAssumptions(raw: unknown, base: Plan["assumptions"]): Plan["assumptions"] {
-  const r = (raw ?? {}) as Partial<Plan["assumptions"]> & { glideStartAge?: number };
+function normalizeAssumptions(
+  raw: unknown,
+  base: Plan["assumptions"],
+  p1BirthYear: number,
+): Plan["assumptions"] {
+  const r = (raw ?? {}) as Partial<Plan["assumptions"]> & {
+    glideStartAge?: number;
+    returnDeclineStartAge?: number;
+  };
   return {
     stockReturn: num(r.stockReturn, base.stockReturn),
     bondReturn: num(r.bondReturn, base.bondReturn),
@@ -106,8 +123,12 @@ function normalizeAssumptions(raw: unknown, base: Plan["assumptions"]): Plan["as
     dividendYield: num(r.dividendYield, base.dividendYield),
     // Older plans raised Social Security with inflation.
     ssCola: num(r.ssCola, num(r.inflation, base.ssCola)),
-    // Plans from the stocks-to-bonds version keep their starting age.
-    returnDeclineStartAge: num(r.returnDeclineStartAge, num(r.glideStartAge, base.returnDeclineStartAge)),
+    // Older plans started the decline at an age of person 1's (and before
+    // that, a stocks-to-bonds glide age); it's now a year.
+    returnDeclineStartYear: num(
+      r.returnDeclineStartYear,
+      p1BirthYear + num(r.returnDeclineStartAge, num(r.glideStartAge, 75)),
+    ),
     returnDeclinePerYear: num(r.returnDeclinePerYear, base.returnDeclinePerYear),
     returnFloor: num(r.returnFloor, base.returnFloor),
     taxBracketsIndexed:

@@ -166,7 +166,7 @@ export function project(plan: Plan, startYear = defaultStartYear()): Projection 
       }
     }
 
-    const declineYears = Math.max(0, year - person("p1").birthYear - a.returnDeclineStartAge);
+    const declineYears = Math.max(0, year - a.returnDeclineStartYear);
 
     // Dividends and interest earned in taxable and savings accounts are taxed
     // this year, then reinvested (so they add to the cost basis, not to cash).
@@ -278,9 +278,8 @@ export function project(plan: Plan, startYear = defaultStartYear()): Projection 
     // Unexpected life events: one-time costs, or yearly costs for some years.
     let eventExpenses = 0;
     for (const ev of plan.lifeEvents) {
-      const age = ages[ownerOf(ev.owner)] ?? year - person(ownerOf(ev.owner)).birthYear;
       const years = ev.kind === "once" ? 1 : Math.max(1, Math.round(ev.years));
-      if (age >= ev.startAge && age < ev.startAge + years) {
+      if (year >= ev.startYear && year < ev.startYear + years) {
         eventExpenses += Math.max(0, ev.amount) * inflationIndex;
       }
     }

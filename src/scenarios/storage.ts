@@ -2,8 +2,8 @@
 
 import { newId } from "../engine/defaults";
 import type { Plan } from "../engine/types";
-import { saleByYear } from "../storage";
-import type { Scenario, ScenarioOverrides, ScenarioState } from "./types";
+import { eventByYear, saleByYear } from "../storage";
+import type { ListChanges, Scenario, ScenarioOverrides, ScenarioState } from "./types";
 
 const KEY = "can-i-quit-yet:scenarios:v1";
 
@@ -21,21 +21,35 @@ export function defaultScenarioState(): ScenarioState {
   };
 }
 
-/** Scenarios saved before sales were set by year: turn sale ages into years. */
-export function salesByYear(o: ScenarioOverrides, baseline: Plan): ScenarioOverrides {
-  if (!o.assets) return o;
-  const birthYear = o.people?.p1?.birthYear ?? baseline.people.p1.birthYear;
-  const patches = Object.fromEntries(
-    Object.entries(o.assets.patches ?? {}).map(([id, p]) => [id, saleByYear(p, birthYear)]),
-  );
-  return {
-    ...o,
-    assets: {
-      ...o.assets,
-      ...(o.assets.patches ? { patches } : {}),
-      ...(o.assets.added ? { added: o.assets.added.map((x) => saleByYear(x, birthYear)) } : {}),
-    },
-  };
+/**
+ * Scenarios saved before sales, life events and the stock-return slowdown were
+ * set by year stored ages instead. This turns those ages into years.
+ */
+export function agesToYears(o: ScenarioOverrides, baseline: Plan): ScenarioOverrides {
+  const p1 = o.people?.p1?.birthYear ?? baseline.people.p1.birthYear;
+  const p2 = (o.hasSpouse ?? baseline.hasSpouse) ? (o.people?.p2?.birthYear ?? baseline.people.p2.birthYear) : p1;
+  const out: ScenarioOverrides = { ...o };
+  const lists = <T>(
+    changes: ListChanges<T> | undefined,
+    fix: (x: T) => T,
+  ): ListChanges<T> | undefined =>
+    changes && {
+      ...changes,
+      ...(changes.patches && {
+        patches: Object.fromEntries(
+          Object.entries(changes.patches).map(([id, x]) => [id, fix(x as T) as Partial<T>]),
+        ),
+      }),
+      ...(changes.added && { added: changes.added.map(fix) }),
+    };
+  if (o.assets) out.assets = lists(o.assets, (x) => saleByYear(x, p1));
+  if (o.lifeEvents) out.lifeEvents = lists(o.lifeEvents, (x) => eventByYear(x, { p1, p2 }));
+  const oldAge = (o.assumptions as { returnDeclineStartAge?: number } | undefined)?.returnDeclineStartAge;
+  if (typeof oldAge === "number") {
+    const { returnDeclineStartAge: _drop, ...rest } = o.assumptions as Record<string, number>;
+    out.assumptions = { ...rest, returnDeclineStartYear: p1 + oldAge };
+  }
+  return out;
 }
 
 /** Saved scenarios; Baseline is the given plan. */
@@ -52,7 +66,7 @@ export function loadScenarios(baseline: Plan): ScenarioState {
         const selected = parsed.scenarios.some((s) => s.id === parsed.selectedId);
         return {
           ...parsed,
-          scenarios: parsed.scenarios.map((s) => ({ ...s, overrides: salesByYear(s.overrides, baseline) })),
+          scenarios: parsed.scenarios.map((s) => ({ ...s, overrides: agesToYears(s.overrides, baseline) })),
           selectedId: selected ? parsed.selectedId : BASELINE_ID,
         };
       }

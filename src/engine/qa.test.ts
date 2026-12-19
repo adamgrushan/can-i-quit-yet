@@ -41,15 +41,15 @@ function stressPlan(): Plan {
   plan.assets = [asset({ id: "home", name: "Home", value: 1_500_000, growth: 3, sellYear: 2033, replaceOnSale: true })];
   plan.loans = [loan({ name: "Mortgage", balance: 220_000, rate: 3.5, monthlyPayment: 2_600, securedBy: "home" })];
   plan.lifeEvents = [
-    lifeEvent({ name: "New roof", kind: "once", owner: "p1", amount: 40_000, startAge: 63 }),
-    lifeEvent({ name: "Care", kind: "ongoing", owner: "p2", amount: 60_000, startAge: 85, years: 4 }),
+    lifeEvent({ name: "New roof", kind: "once", amount: 40_000, startYear: 2031 }),
+    lifeEvent({ name: "Care", kind: "ongoing", amount: 60_000, startYear: 2042, years: 4 }),
   ];
   plan.rothConversions = [rothConversion({ owner: "p1", annual: 80_000, startAge: 65, endAge: 72 })];
   plan.assumptions = {
     ...plan.assumptions,
     stockReturn: 7, bondReturn: 4.5, cashReturn: 3, inflation: 2.5, stateTaxRate: 4.4,
     dividendYield: 1.5, ssCola: 1.5,
-    returnDeclineStartAge: 75, returnDeclinePerYear: 0.11, returnFloor: 4.85,
+    returnDeclineStartYear: 2043, returnDeclinePerYear: 0.11, returnFloor: 4.85,
     taxBracketsIndexed: false,
   };
   return plan;
@@ -289,19 +289,26 @@ describe("11. saving and reloading", () => {
     const old = JSON.parse(JSON.stringify(examplePlan()));
     delete old.assumptions.ssCola;
     delete old.assumptions.taxBracketsIndexed;
-    delete old.assumptions.returnDeclineStartAge;
+    delete old.assumptions.returnDeclineStartYear;
     old.assumptions.glideStartAge = 72;
     old.assumptions.inflation = 3;
     const p = normalizePlan(old);
     expect(p.assumptions.ssCola).toBe(3); // used to follow inflation
     expect(p.assumptions.taxBracketsIndexed).toBe(true);
-    expect(p.assumptions.returnDeclineStartAge).toBe(72);
+    expect(p.assumptions.returnDeclineStartYear).toBe(old.people.p1.birthYear + 72);
     expect("glideStartAge" in p.assumptions).toBe(false);
   });
 
-  it("older saved plans that sold at an age sell in that year instead", () => {
+  it("older saved plans timed by age use the matching year instead", () => {
     const old = JSON.parse(JSON.stringify(examplePlan()));
     old.people.p1.birthYear = 1970;
+    old.people.p2.birthYear = 1965;
+    old.assumptions.returnDeclineStartAge = 80;
+    delete old.assumptions.returnDeclineStartYear;
+    old.lifeEvents = [
+      { id: "roof", name: "Roof", kind: "once", owner: "p1", amount: 30_000, startAge: 70, years: 1 },
+      { id: "care", name: "Care", kind: "ongoing", owner: "p2", amount: 60_000, startAge: 85, years: 4 },
+    ];
     old.assets = [
       { id: "home", name: "Home", value: 500_000, growth: 3, sellAtAge: 65 },
       { id: "cabin", name: "Cabin", value: 200_000, growth: 3, sellAtAge: null },
@@ -310,6 +317,9 @@ describe("11. saving and reloading", () => {
     expect(p.assets[0].sellYear).toBe(2035);
     expect(p.assets[1].sellYear).toBeNull();
     expect(p.assets.some((x) => "sellAtAge" in x)).toBe(false);
+    expect(p.assumptions.returnDeclineStartYear).toBe(2050);
+    expect(p.lifeEvents.map((e) => e.startYear)).toEqual([2040, 2050]);
+    expect(p.lifeEvents.some((e) => "startAge" in e || "owner" in e)).toBe(false);
   });
 });
 

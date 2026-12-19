@@ -88,7 +88,7 @@ function simplePlan(): Plan {
     inflation: 0,
     stateTaxRate: 0,
     ssCola: 0,
-    returnDeclineStartAge: 75,
+    returnDeclineStartYear: 2035,
     returnDeclinePerYear: 0,
     returnFloor: 0,
     taxBracketsIndexed: true,
@@ -167,7 +167,7 @@ describe("projection", () => {
       ...plan.assumptions,
       stockReturn: 8,
       bondReturn: 4,
-      returnDeclineStartAge: 70,
+      returnDeclineStartYear: 2030,
       returnDeclinePerYear: 1,
       returnFloor: 5,
     };
@@ -274,7 +274,7 @@ describe("projection", () => {
     const plan = simplePlan();
     plan.assumptions.inflation = 3;
     plan.accounts = [account({ type: "cash", balance: 10_000_000 })];
-    plan.lifeEvents = [lifeEvent({ kind: "once", amount: 50_000, startAge: 70 })];
+    plan.lifeEvents = [lifeEvent({ kind: "once", amount: 50_000, startYear: 2030 })];
     const rows = project(plan, 2026).rows;
     const at = (age: number) => rows.find((r) => r.ages.p1 === age)!;
     expect(at(69).eventExpenses).toBe(0);
@@ -286,7 +286,7 @@ describe("projection", () => {
   it("charges an ongoing life event every year for its length", () => {
     const plan = simplePlan();
     plan.accounts = [account({ type: "cash", balance: 10_000_000 })];
-    plan.lifeEvents = [lifeEvent({ kind: "ongoing", amount: 30_000, startAge: 70, years: 3 })];
+    plan.lifeEvents = [lifeEvent({ kind: "ongoing", amount: 30_000, startYear: 2030, years: 3 })];
     const charged = project(plan, 2026).rows.filter((r) => r.eventExpenses > 0);
     expect(charged.map((r) => r.ages.p1)).toEqual([70, 71, 72]);
     for (const r of charged) expect(r.eventExpenses).toBeCloseTo(30_000, 5);

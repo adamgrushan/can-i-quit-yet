@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { account, asset, examplePlan, lifeEvent, loan, rothConversion } from "../engine/defaults";
 import type { Plan } from "../engine/types";
 import { applyOverrides, diffPlan, hasOverrides } from "./overrides";
-import { salesByYear } from "./storage";
+import { agesToYears } from "./storage";
 import { describeChanges } from "./describe";
 
 const clone = (p: Plan): Plan => structuredClone(p);
@@ -80,16 +80,22 @@ describe("change descriptions", () => {
     expect(lines).toContain("Adds account New Roth");
   });
 
-  it("saved before sales were by year, sell in the year of that age", () => {
+  it("saved when things were timed by age, use the matching year", () => {
     const base = examplePlan();
     base.people.p1.birthYear = 1970;
+    base.people.p2.birthYear = 1965;
     const old = {
       assets: {
         patches: { home: { sellAtAge: 62 } },
         added: [{ ...asset({ name: "Cabin" }), sellYear: undefined, sellAtAge: 70 }],
       },
-    } as unknown as Parameters<typeof salesByYear>[0];
-    const o = salesByYear(old, base);
+      lifeEvents: { patches: { roof: { startAge: 72 } }, added: [{ name: "Care", owner: "p2", startAge: 85 }] },
+      assumptions: { returnDeclineStartAge: 80 },
+    } as unknown as Parameters<typeof agesToYears>[0];
+    const o = agesToYears(old, base);
+    expect(o.lifeEvents?.patches).toEqual({ roof: { startYear: 2042 } });
+    expect(o.lifeEvents?.added?.[0]).toEqual({ name: "Care", startYear: 2050 });
+    expect(o.assumptions).toEqual({ returnDeclineStartYear: 2050 });
     expect(o.assets?.patches).toEqual({ home: { sellYear: 2032 } });
     expect(o.assets?.added?.[0].sellYear).toBe(2040);
     expect("sellAtAge" in (o.assets?.added?.[0] ?? {})).toBe(false);
@@ -97,15 +103,15 @@ describe("change descriptions", () => {
 
   it("cover life events and Roth conversions", () => {
     const base = examplePlan();
-    base.lifeEvents = [lifeEvent({ name: "New roof", kind: "once", amount: 30_000, startAge: 70 })];
+    base.lifeEvents = [lifeEvent({ name: "New roof", kind: "once", amount: 30_000, startYear: 2040 })];
     const next = clone(base);
     next.lifeEvents[0].amount = 45_000;
-    next.lifeEvents.push(lifeEvent({ name: "Care", kind: "ongoing", amount: 80_000, startAge: 85, years: 3 }));
+    next.lifeEvents.push(lifeEvent({ name: "Care", kind: "ongoing", amount: 80_000, startYear: 2050, years: 3 }));
     next.rothConversions.push(rothConversion({ annual: 50_000, startAge: 65, endAge: 70 }));
     const o = diffPlan(base, next);
     expect(applyOverrides(base, o)).toEqual(next);
     expect(describeChanges(base, o)).toEqual([
-      "Adds life event Care: $80K/yr for 3 yr from 85",
+      "Adds life event Care: $80K/yr for 3 yr from 2050",
       "New roof: cost $30K → $45K (+50%)",
       "Adds Roth conversion: $50K/yr, ages 65–70",
     ]);

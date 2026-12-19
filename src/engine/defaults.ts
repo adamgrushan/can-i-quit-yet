@@ -53,7 +53,7 @@ export function examplePlan(): Plan {
       stateTaxRate: 4.5,
       ssCola: 2.5,
       dividendYield: 1.5,
-      returnDeclineStartAge: 75,
+      returnDeclineStartYear: 1964 + 75, // when person 1 turns 75
       returnDeclinePerYear: 0,
       returnFloor: 4,
       taxBracketsIndexed: true,
@@ -128,9 +128,8 @@ export function lifeEvent(fields: Partial<LifeEvent> = {}): LifeEvent {
     id: newId(),
     name: "Health emergency",
     kind: "once",
-    owner: "p1",
     amount: 50_000,
-    startAge: 75,
+    startYear: new Date().getFullYear() + 10,
     years: 5,
     ...fields,
   };

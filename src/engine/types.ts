@@ -58,11 +58,10 @@ export interface LifeEvent {
   id: string;
   name: string;
   kind: "once" | "ongoing";
-  /** Whose age the event starts at. */
-  owner: PersonId;
   /** Cost in today's dollars (per year if ongoing). Rises with inflation. */
   amount: number;
-  startAge: number;
+  /** The year it happens (or starts, if ongoing). */
+  startYear: number;
   /** Ongoing events: how many years the cost lasts. */
   years: number;
 }
@@ -120,11 +119,11 @@ export interface Assumptions {
   /** Yearly Social Security cost-of-living raise, %. */
   ssCola: number;
   /**
-   * Stock returns shrink as the household ages. From person 1's age
-   * returnDeclineStartAge, the stock return drops returnDeclinePerYear points
-   * a year in every account, but never below returnFloor. 0 turns it off.
+   * Stock returns shrink as the household ages. After returnDeclineStartYear,
+   * the stock return drops returnDeclinePerYear points a year in every
+   * account, but never below returnFloor. 0 turns it off.
    */
-  returnDeclineStartAge: number;
+  returnDeclineStartYear: number;
   returnDeclinePerYear: number;
   returnFloor: number;
   /** Raise tax brackets, the standard deduction and other thresholds with inflation each year. */

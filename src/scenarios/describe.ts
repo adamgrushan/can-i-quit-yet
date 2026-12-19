@@ -17,7 +17,6 @@ import { compact } from "../format";
 import type { ListChanges, ScenarioOverrides } from "./types";
 
 const pct = (v: number) => `${Number(v.toFixed(2))}%`;
-const age = (v: number | null | undefined) => (v === null || v === undefined ? "never" : String(v));
 const yesNo = (v: unknown) => (v ? "yes" : "no");
 
 function moneyChange(label: string, before: number, after: number): string {
@@ -58,7 +57,7 @@ const ASSUMPTION_LABELS: Record<keyof Assumptions, [string, (v: never) => string
   stateTaxRate: ["State tax", pct as (v: never) => string],
   dividendYield: ["Dividend yield", pct as (v: never) => string],
   ssCola: ["Social Security raise", pct as (v: never) => string],
-  returnDeclineStartAge: ["Returns start dropping at age", age as (v: never) => string],
+  returnDeclineStartYear: ["Returns start dropping in", String as (v: never) => string],
   returnDeclinePerYear: ["Stock return drop per year", pct as (v: never) => string],
   returnFloor: ["Lowest stock return", pct as (v: never) => string],
   taxBracketsIndexed: ["Tax brackets rise with inflation", yesNo as (v: never) => string],
@@ -106,9 +105,8 @@ const INCOME_FIELDS: Field<OtherIncome> = {
 const EVENT_FIELDS: Field<LifeEvent> = {
   amount: (b, a) => moneyChange("cost", b, a),
   kind: (_b, a) => (a === "once" ? "one-time" : "every year"),
-  startAge: (b, a) => `at age ${b} → ${a}`,
+  startYear: (b, a) => `in ${b} → ${a}`,
   years: (b, a) => `${b} → ${a} years`,
-  owner: (b, a) => `owner ${b} → ${a}`,
 };
 const CONVERSION_FIELDS: Field<RothConversion> = {
   annual: (b, a) => moneyChange("per year", b, a),
@@ -119,8 +117,8 @@ const CONVERSION_FIELDS: Field<RothConversion> = {
 
 const eventSummary = (e: LifeEvent) =>
   e.kind === "once"
-    ? `${compact(e.amount)} at ${e.startAge}`
-    : `${compact(e.amount)}/yr for ${e.years} yr from ${e.startAge}`;
+    ? `${compact(e.amount)} in ${e.startYear}`
+    : `${compact(e.amount)}/yr for ${e.years} yr from ${e.startYear}`;
 const conversionSummary = (c: RothConversion) => `${compact(c.annual)}/yr, ages ${c.startAge}–${c.endAge}`;
 
 function listLines<T extends { id: string; name: string }>(

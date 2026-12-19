@@ -40,6 +40,16 @@ export function Rail({ plan, onChange }: RailProps) {
     label: plan.people[id].name || (id === "p1" ? "Person 1" : "Person 2"),
   }));
 
+  /** Under a year field: how old everyone is that year ("Pat turns 75, Sam 72"). */
+  const ageHint = (year: number) => {
+    const ids: PersonId[] = plan.hasSpouse ? ["p1", "p2"] : ["p1"];
+    const ages = ids
+      .map((id) => ({ id, age: year - plan.people[id].birthYear }))
+      .filter(({ id, age }) => age >= 0 && age <= plan.people[id].lifeExpectancy)
+      .map(({ id, age }, i) => `${ownerOptions.find((o) => o.value === id)!.label}${i === 0 ? " turns" : ""} ${age}`);
+    return ages.length ? ages.join(", ") : undefined;
+  };
+
   const sum = (xs: { balance?: number; value?: number }[]) =>
     xs.reduce((s, x) => s + (x.balance ?? x.value ?? 0), 0);
 
@@ -142,8 +152,7 @@ export function Rail({ plan, onChange }: RailProps) {
           <AssetCard
             key={x.id}
             item={x}
-            ageOwner={plan.people.p1.name || "Person 1"}
-            birthYear={plan.people.p1.birthYear}
+            ageHint={ageHint}
             defaultSellYear={plan.people.p1.birthYear + plan.people.p1.retireAge}
             onChange={(next) => set("assets", replaceAt(plan.assets, i, next))}
             onRemove={() => set("assets", removeAt(plan.assets, i))}
@@ -177,9 +186,7 @@ export function Rail({ plan, onChange }: RailProps) {
           <LifeEventCard
             key={ev.id}
             item={ev}
-            showOwner={plan.hasSpouse}
-            ownerOptions={ownerOptions}
-            ageOwner={ownerOptions.find((o) => o.value === (plan.hasSpouse ? ev.owner : "p1"))!.label}
+            ageHint={ageHint}
             onChange={(next) => set("lifeEvents", replaceAt(plan.lifeEvents, i, next))}
             onRemove={() => set("lifeEvents", removeAt(plan.lifeEvents, i))}
           />
@@ -187,7 +194,12 @@ export function Rail({ plan, onChange }: RailProps) {
         <button
           type="button"
           className="add"
-          onClick={() => set("lifeEvents", [...plan.lifeEvents, lifeEvent()])}
+          onClick={() =>
+            set("lifeEvents", [
+              ...plan.lifeEvents,
+              lifeEvent({ startYear: Math.max(CURRENT_YEAR + 1, plan.people.p1.birthYear + 75) }),
+            ])
+          }
         >
           + Add life event
         </button>
@@ -225,7 +237,7 @@ export function Rail({ plan, onChange }: RailProps) {
         <AssumptionFields
           value={plan.assumptions}
           onChange={(v) => set("assumptions", v)}
-          ageOwner={plan.people.p1.name || "Person 1"}
+          ageHint={ageHint}
         />
       </Section>
     </div>
@@ -434,16 +446,12 @@ const EVENT_KINDS: { value: LifeEvent["kind"]; label: string }[] = [
 
 function LifeEventCard({
   item,
-  showOwner,
-  ownerOptions,
-  ageOwner,
+  ageHint,
   onChange,
   onRemove,
 }: {
   item: LifeEvent;
-  showOwner: boolean;
-  ownerOptions: { value: PersonId; label: string }[];
-  ageOwner: string;
+  ageHint: (year: number) => string | undefined;
   onChange: (e: LifeEvent) => void;
   onRemove: () => void;
 }) {
@@ -453,9 +461,6 @@ function LifeEventCard({
     <ItemCard title={item.name} onRemove={onRemove}>
       <TextField label="Name" value={item.name} onChange={(name) => patch({ name })} />
       <SelectField label="How it hits" value={item.kind} options={EVENT_KINDS} onChange={(kind) => patch({ kind })} />
-      {showOwner && (
-        <SelectField label="Timed by whose age" value={item.owner} options={ownerOptions} onChange={(owner) => patch({ owner })} />
-      )}
       <NumberField
         label={ongoing ? "Cost per year" : "Cost"}
         kind="money"
@@ -466,10 +471,11 @@ function LifeEventCard({
       />
       <div className="row-2">
         <NumberField
-          label={`${ongoing ? "Starts at" : "At"} ${ageOwner}'s age`}
-          kind="age"
-          value={item.startAge}
-          onChange={(startAge) => patch({ startAge })}
+          label={ongoing ? "Starts in year" : "In year"}
+          kind="year"
+          value={item.startYear}
+          onChange={(startYear) => patch({ startYear })}
+          hint={ageHint(item.startYear)}
         />
         {ongoing && (
           <NumberField
@@ -523,15 +529,13 @@ function RothConversionCard({
 
 function AssetCard({
   item,
-  ageOwner,
-  birthYear,
+  ageHint,
   defaultSellYear,
   onChange,
   onRemove,
 }: {
   item: Asset;
-  ageOwner: string;
-  birthYear: number;
+  ageHint: (year: number) => string | undefined;
   defaultSellYear: number;
   onChange: (a: Asset) => void;
   onRemove: () => void;
@@ -558,7 +562,7 @@ function AssetCard({
             kind="year"
             value={sellYear}
             onChange={(sellYear) => patch({ sellYear })}
-            hint={`${ageOwner} turns ${sellYear - birthYear} that year`}
+            hint={ageHint(sellYear)}
           />
           <CheckField
             label="Buy a replacement with the money"
@@ -615,11 +619,11 @@ function LoanCard({
 function AssumptionFields({
   value,
   onChange,
-  ageOwner,
+  ageHint,
 }: {
   value: Assumptions;
   onChange: (a: Assumptions) => void;
-  ageOwner: string;
+  ageHint: (year: number) => string | undefined;
 }) {
   const patch = (p: Partial<Assumptions>) => onChange({ ...value, ...p });
   return (
@@ -678,10 +682,11 @@ function AssumptionFields({
       {value.returnDeclinePerYear > 0 && (
         <div className="row-2">
           <NumberField
-            label={`Starting at ${ageOwner}'s age`}
-            kind="age"
-            value={value.returnDeclineStartAge}
-            onChange={(returnDeclineStartAge) => patch({ returnDeclineStartAge })}
+            label="Starting in year"
+            kind="year"
+            value={value.returnDeclineStartYear}
+            onChange={(returnDeclineStartYear) => patch({ returnDeclineStartYear })}
+            hint={ageHint(value.returnDeclineStartYear)}
           />
           <NumberField
             label="Down to a return of"
