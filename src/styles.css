@@ -106,7 +106,7 @@ button {
   display: grid;
   grid-template-columns: 200px auto minmax(0, 1fr);
   align-items: center;
-  gap: 0 18px;
+  gap: 0 8px;
   padding: 6px 20px 0;
   border-bottom: 3px solid var(--ink);
   /* The cartoon's wall: pink waiting room, sky with dots for yes, cream office for not yet. */
@@ -146,7 +146,7 @@ button {
 .balloon {
   position: relative;
   isolation: isolate;
-  margin: 0 0 0 14px;
+  margin: 0 0 0 10px;
   background: #fff;
   border: 3px solid var(--ink);
   border-radius: 34px;
@@ -436,15 +436,23 @@ button {
   animation-delay: -2.5s;
 }
 
+/* Waiting: each head looks left, back, then right, so the couple is
+   plainly alive. Her head runs half a cycle behind his. */
 @keyframes cz-peek {
   0%,
-  40%,
+  8%,
+  50%,
+  92%,
   100% {
     transform: none;
   }
-  50%,
-  85% {
-    transform: rotate(-7deg);
+  20%,
+  38% {
+    transform: translateX(-6px) rotate(-14deg);
+  }
+  62%,
+  80% {
+    transform: translateX(6px) rotate(14deg);
   }
 }
 
