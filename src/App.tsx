@@ -6,14 +6,13 @@ import { downloadPlan, loadPlan, readPlanFile, savePlan } from "./storage";
 import { Rail } from "./components/Rail";
 import { Summary } from "./components/Summary";
 import { DataTable } from "./components/DataTable";
-import { ProjectionChart, type DollarMode, type TaxMode } from "./charts/ProjectionChart";
+import { ProjectionChart, type DollarMode } from "./charts/ProjectionChart";
 
 type View = "chart" | "table";
 
 export default function App() {
   const [plan, setPlan] = useState<Plan>(loadPlan);
   const [dollars, setDollars] = useState<DollarMode>("today");
-  const [taxMode, setTaxMode] = useState<TaxMode>("before");
   const [view, setView] = useState<View>("chart");
   // The answer stays "???" until Calculate is pressed; after that it updates live.
   // It starts hidden each time the app opens and whenever the plan is replaced.
@@ -112,15 +111,6 @@ export default function App() {
             ]}
           />
           <Segmented
-            label="Income"
-            value={taxMode}
-            onChange={setTaxMode}
-            options={[
-              { value: "before", label: "Before tax" },
-              { value: "after", label: "After tax" },
-            ]}
-          />
-          <Segmented
             label="View"
             value={view}
             onChange={setView}
@@ -135,9 +125,9 @@ export default function App() {
 
         <section className="card">
           {view === "chart" ? (
-            <ProjectionChart plan={plan} projection={projection} dollars={dollars} taxMode={taxMode} />
+            <ProjectionChart plan={plan} projection={projection} dollars={dollars} />
           ) : (
-            <DataTable plan={plan} projection={projection} dollars={dollars} taxMode={taxMode} />
+            <DataTable plan={plan} projection={projection} dollars={dollars} />
           )}
         </section>
 

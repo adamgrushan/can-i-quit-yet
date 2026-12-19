@@ -143,8 +143,6 @@ export interface YearRow {
   inflationIndex: number;
   /** Gross income by source (nominal dollars). */
   income: IncomeBySource;
-  /** Income by source after its share of taxes (nominal dollars). */
-  incomeAfterTax: IncomeBySource;
   totalIncome: number;
   taxes: TaxBreakdown;
   /** Everyday spending (not loan payments). */

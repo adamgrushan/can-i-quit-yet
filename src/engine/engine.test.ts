@@ -258,8 +258,6 @@ describe("projection", () => {
     );
     expect(retired.length).toBeGreaterThan(5);
     for (const r of retired) {
-      const afterTax = Object.values(r.incomeAfterTax).reduce((s, v) => s + v, 0);
-      expect(afterTax).toBeCloseTo(r.spending, -1);
       expect(r.totalIncome - r.taxes.total).toBeCloseTo(r.spending, -1);
     }
   });
