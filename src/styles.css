@@ -109,19 +109,24 @@ button {
   gap: 0 8px;
   padding: 6px 20px 0;
   border-bottom: 3px solid var(--ink);
-  /* The cartoon's wall: pink waiting room, sky with dots for yes, cream office for not yet. */
-  background-color: #fde2ec;
-  transition: background-color 0.4s;
-}
-
-.topbar[data-s="yes"] {
-  background-color: var(--sky-light);
-  background-image: radial-gradient(rgba(255, 255, 255, 0.6) 2.3px, transparent 2.8px);
+  /* The cartoon's wall is the brand's halftone dots: yellow while waiting,
+     green for yes, red for not yet. --wall also colors the title's shadow
+     and the "(We)". */
+  --wall: var(--sun);
+  --wall-dot: rgba(242, 160, 0, 0.55);
+  background-color: var(--wall);
+  background-image: radial-gradient(var(--wall-dot) 2.3px, transparent 2.8px);
   background-size: 12px 12px;
 }
 
+.topbar[data-s="yes"] {
+  --wall: #7fd35b;
+  --wall-dot: rgba(46, 140, 40, 0.55);
+}
+
 .topbar[data-s="no"] {
-  background-color: #fff1c2;
+  --wall: var(--tom);
+  --wall-dot: rgba(160, 25, 15, 0.5);
 }
 
 .cartoon {
@@ -190,7 +195,7 @@ button {
   font-size: clamp(24px, 2.7vw, 38px);
   line-height: 1;
   color: var(--ink);
-  text-shadow: 3px 3px 0 var(--tom);
+  text-shadow: 3px 3px 0 var(--wall);
   white-space: nowrap;
 }
 
@@ -198,7 +203,7 @@ button {
 .we {
   display: inline-block;
   font-size: 0.5em;
-  color: var(--tom);
+  color: var(--wall);
   text-shadow: 3px 3px 0 var(--ink);
   transform: rotate(-9deg) translateY(-0.55em);
   margin-inline: 0.02em;
@@ -258,11 +263,12 @@ button {
 
 .answer-yes {
   color: #fff;
-  text-shadow: 4px 4px 0 var(--ball-green);
+  text-shadow: 4px 4px 0 var(--ink);
 }
 
+/* White, since the wall behind it is red. */
 .answer-no {
-  color: var(--tom);
+  color: #fff;
   text-shadow: 4px 4px 0 var(--ink);
 }
 
