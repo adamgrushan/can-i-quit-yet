@@ -1,0 +1,285 @@
+import { describe, expect, it } from "vitest";
+import { computeTax, taxableSocialSecurity } from "./tax";
+import { requiredDistribution, rmdStartAge } from "./rmd";
+import { project } from "./project";
+import { account, asset, blankPlan, examplePlan, loan, otherIncome } from "./defaults";
+import type { Plan } from "./types";
+
+const baseTax = {
+  wages: [] as number[],
+  taxableWages: 0,
+  socialSecurity: 0,
+  otherOrdinary: 0,
+  capitalGains: 0,
+  earlyWithdrawals: 0,
+  over65Count: 0,
+  bracketIndex: 1,
+  stateRate: 0,
+};
+
+describe("tax", () => {
+  it("applies 2026 joint brackets after the standard deduction", () => {
+    const t = computeTax({ ...baseTax, filing: "mfj", taxableWages: 100_000 });
+    // 100,000 - 32,200 = 67,800 taxable: 24,800 at 10% + 43,000 at 12%
+    expect(t.federal).toBeCloseTo(7_640, 0);
+  });
+
+  it("charges payroll tax on wages, capped for Social Security", () => {
+    const t = computeTax({ ...baseTax, filing: "single", wages: [300_000], taxableWages: 300_000 });
+    expect(t.payroll).toBeCloseTo(184_500 * 0.062 + 300_000 * 0.0145, 0);
+  });
+
+  it("leaves Social Security untaxed at low income and taxes up to 85% at high income", () => {
+    expect(taxableSocialSecurity(20_000, 10_000, "single")).toBe(0);
+    expect(taxableSocialSecurity(40_000, 200_000, "mfj")).toBeCloseTo(34_000, 0);
+  });
+
+  it("taxes capital gains at 0% inside the bottom band", () => {
+    const t = computeTax({ ...baseTax, filing: "mfj", capitalGains: 60_000 });
+    expect(t.federal).toBe(0);
+  });
+
+  it("adds the 3.8% investment income surtax above $250K for couples", () => {
+    const below = computeTax({ ...baseTax, filing: "mfj", otherOrdinary: 200_000, capitalGains: 40_000 });
+    const above = computeTax({ ...baseTax, filing: "mfj", otherOrdinary: 300_000, capitalGains: 40_000 });
+    const aboveNoGains = computeTax({ ...baseTax, filing: "mfj", otherOrdinary: 340_000 });
+    // Below: no surtax. Above: 3.8% on the $40K of gains (income is $90K over the line).
+    expect(below.federal).toBeLessThan(above.federal);
+    const ordinaryOnly = computeTax({ ...baseTax, filing: "mfj", otherOrdinary: 300_000 });
+    const gainsTaxWithoutSurtax = 0.15 * 40_000;
+    expect(above.federal - ordinaryOnly.federal).toBeCloseTo(gainsTaxWithoutSurtax + 0.038 * 40_000, 0);
+    expect(aboveNoGains.federal).toBeGreaterThan(0);
+  });
+
+  it("applies the 10% early-withdrawal penalty", () => {
+    const t = computeTax({ ...baseTax, filing: "single", otherOrdinary: 20_000, earlyWithdrawals: 20_000 });
+    expect(t.penalty).toBeCloseTo(2_000, 5);
+  });
+});
+
+describe("rmd", () => {
+  it("uses the SECURE 2.0 start ages", () => {
+    expect(rmdStartAge(1957)).toBe(73);
+    expect(rmdStartAge(1962)).toBe(75);
+  });
+
+  it("uses the joint life table when the spouse is more than 10 years younger", () => {
+    expect(requiredDistribution(272_000, 73, 1957, 11)).toBeCloseTo(10_000, 5); // 272,000 / 27.2
+    expect(requiredDistribution(265_000, 73, 1957, 10)).toBeCloseTo(10_000, 5); // uniform: 26.5
+  });
+
+  it("divides by the uniform lifetime factor", () => {
+    expect(requiredDistribution(265_000, 73, 1952)).toBeCloseTo(10_000, 5);
+    expect(requiredDistribution(265_000, 72, 1952)).toBe(0);
+  });
+});
+
+/** A one-person plan with no growth, inflation or taxes on its cash. */
+function simplePlan(): Plan {
+  const plan = blankPlan();
+  plan.people.p1 = { ...plan.people.p1, birthYear: 1960, retireAge: 60, lifeExpectancy: 80 };
+  plan.spendingInRetirement = 10_000;
+  plan.spendingGrowth = 0;
+  plan.accounts = [account({ type: "cash", balance: 100_000 })];
+  plan.assumptions = {
+    stockReturn: 0,
+    bondReturn: 0,
+    cashReturn: 0,
+    inflation: 0,
+    stateTaxRate: 0,
+    ssCola: 0,
+    returnDeclineStartAge: 75,
+    returnDeclinePerYear: 0,
+    returnFloor: 0,
+    taxBracketsIndexed: true,
+    dividendYield: 0,
+  };
+  return plan;
+}
+
+describe("projection", () => {
+  it("runs out of cash exactly when spending exhausts it", () => {
+    const result = project(simplePlan(), 2026);
+    expect(result.rows[0].income.withdrawals).toBeCloseTo(10_000, 5);
+    expect(result.depletionYear).toBe(2036);
+    expect(result.rows[10].shortfall).toBeCloseTo(10_000, 5);
+  });
+
+  it("grows spending at its own rate", () => {
+    const plan = simplePlan();
+    plan.accounts = [account({ type: "cash", balance: 10_000_000 })];
+    plan.spendingInRetirement = 100_000;
+    plan.spendingGrowth = 6;
+    const year10 = project(plan, 2026).rows[10];
+    expect(year10.livingExpenses).toBeCloseTo(100_000 * 1.06 ** 10, 5);
+    expect(year10.spending).toBeCloseTo(year10.livingExpenses, 5);
+  });
+
+  it("pays salary in the retirement year only until the birthday", () => {
+    const plan = simplePlan();
+    plan.people.p1 = {
+      ...plan.people.p1,
+      birthYear: 1970,
+      birthMonth: 8,
+      birthDay: 1,
+      retireAge: 65,
+      lifeExpectancy: 90,
+      salary: 100_000,
+      salaryGrowth: 0,
+    };
+    const rows = project(plan, 2027).rows;
+    const salaryIn = (year: number) => rows.find((r) => r.year === year)!.income.salary;
+    expect(salaryIn(2034)).toBeCloseTo(100_000, 5);
+    expect(salaryIn(2035)).toBeCloseTo((100_000 * 212) / 365, 5); // Jan 1 - Jul 31
+    expect(salaryIn(2036)).toBe(0);
+  });
+
+  it("starts Social Security on the birthday in the claiming year", () => {
+    const plan = simplePlan();
+    plan.people.p1 = {
+      ...plan.people.p1,
+      birthYear: 1970,
+      birthMonth: 8,
+      birthDay: 1,
+      lifeExpectancy: 90,
+      ssMonthly: 1_000,
+      ssClaimAge: 67,
+    };
+    const rows = project(plan, 2027).rows;
+    const ssIn = (year: number) => rows.find((r) => r.year === year)!.income.socialSecurity;
+    expect(ssIn(2036)).toBe(0);
+    expect(ssIn(2037)).toBeCloseTo((12_000 * 153) / 365, 5); // Aug 1 - Dec 31
+    expect(ssIn(2038)).toBeCloseTo(12_000, 5);
+  });
+
+  it("raises Social Security by its own yearly rate, not inflation", () => {
+    const plan = simplePlan();
+    plan.people.p1 = { ...plan.people.p1, ssMonthly: 1_000, ssClaimAge: 62 };
+    plan.assumptions = { ...plan.assumptions, inflation: 3, ssCola: 1.5 };
+    const rows = project(plan, 2026).rows; // born 1960: already collecting
+    expect(rows[10].income.socialSecurity).toBeCloseTo(12_000 * 1.015 ** 10, 5);
+  });
+
+  it("lowers the stock return a little each year, down to a floor", () => {
+    const plan = simplePlan(); // person 1 born 1960
+    plan.spendingInRetirement = 0;
+    plan.assumptions = {
+      ...plan.assumptions,
+      stockReturn: 8,
+      bondReturn: 4,
+      returnDeclineStartAge: 70,
+      returnDeclinePerYear: 1,
+      returnFloor: 5,
+    };
+    plan.accounts = [account({ type: "roth", balance: 100_000, stockPct: 60, cashPct: 0 })];
+    const rows = project(plan, 2030).rows; // age 70 in 2030
+    const growth = (i: number) => rows[i + 1].balances.roth / rows[i].balances.roth - 1;
+    expect(growth(0)).toBeCloseTo(0.6 * 0.08 + 0.4 * 0.04, 10); // age 70: not started
+    expect(growth(1)).toBeCloseTo(0.6 * 0.07 + 0.4 * 0.04, 10); // 1 year in: stocks earn 7%
+    expect(growth(5)).toBeCloseTo(0.6 * 0.05 + 0.4 * 0.04, 10); // floor: stocks earn 5%
+  });
+
+  it("taxes dividends and interest in a taxable account every year", () => {
+    const plan = simplePlan();
+    plan.spendingInRetirement = 0;
+    plan.assumptions = { ...plan.assumptions, stockReturn: 7, bondReturn: 4, stateTaxRate: 5, dividendYield: 2 };
+    plan.accounts = [account({ type: "taxable", balance: 2_000_000, costBasis: 2_000_000, stockPct: 50, cashPct: 0 })];
+    const rows = project(plan, 2026).rows;
+    // $20K of dividends + $40K of interest: no withdrawals, but taxes are owed.
+    expect(rows[0].income.withdrawals).toBeGreaterThan(0);
+    expect(rows[0].taxes.total).toBeGreaterThan(0);
+    const noDividends = project({ ...plan, assumptions: { ...plan.assumptions, dividendYield: 0, bondReturn: 0 } }, 2026).rows;
+    expect(noDividends[0].taxes.total).toBe(0);
+  });
+
+  it("taxes more over time when brackets don't rise with inflation", () => {
+    const plan = simplePlan();
+    plan.accounts = [account({ type: "cash", balance: 10_000_000 })];
+    plan.otherIncome = [otherIncome({ annual: 100_000, startAge: 60, endAge: 120, inflationAdjusted: true })];
+    plan.assumptions = { ...plan.assumptions, inflation: 3 };
+    const indexed = project(plan, 2026).rows;
+    plan.assumptions = { ...plan.assumptions, taxBracketsIndexed: false };
+    const frozen = project(plan, 2026).rows;
+    expect(frozen[0].taxes.total).toBeCloseTo(indexed[0].taxes.total, 5); // same in 2026
+    expect(frozen[12].taxes.total).toBeGreaterThan(indexed[12].taxes.total * 1.2);
+  });
+
+  it("sells an asset, pays off its loan, and invests the rest", () => {
+    const plan = simplePlan(); // person 1 born 1960
+    plan.spendingInRetirement = 0;
+    plan.accounts = [account({ type: "taxable", balance: 0 })];
+    plan.assets = [asset({ id: "home", name: "Home", value: 500_000, growth: 0, sellAtAge: 68 })];
+    plan.loans = [loan({ balance: 200_000, rate: 0, monthlyPayment: 1_000, securedBy: "home" })];
+    const rows = project(plan, 2026).rows;
+    const at = (year: number) => rows.find((r) => r.year === year)!;
+    // Two years of $12K payments before the sale in 2028.
+    expect(at(2028).balances.debt).toBeCloseTo(176_000, 5);
+    expect(at(2028).loanPayments).toBe(0);
+    expect(at(2029).balances.property).toBe(0);
+    expect(at(2029).balances.debt).toBe(0);
+    expect(at(2029).balances.taxable).toBeCloseTo(500_000 - 176_000, 5);
+  });
+
+  it("can use the sale money to buy a replacement instead of investing it", () => {
+    const plan = simplePlan(); // person 1 born 1960
+    plan.spendingInRetirement = 0;
+    plan.accounts = [account({ type: "taxable", balance: 0 })];
+    plan.assets = [asset({ id: "home", value: 500_000, growth: 0, sellAtAge: 68, replaceOnSale: true })];
+    plan.loans = [loan({ balance: 200_000, rate: 0, monthlyPayment: 1_000, securedBy: "home" })];
+    const rows = project(plan, 2026).rows;
+    const after = rows.find((r) => r.year === 2029)!;
+    expect(after.balances.debt).toBe(0);
+    expect(after.balances.property).toBeCloseTo(500_000 - 176_000, 5); // new home, no loan
+    expect(after.balances.taxable).toBe(0); // nothing invested
+    expect(after.loanPayments).toBe(0);
+  });
+
+  it("blends stock, bond and cash returns", () => {
+    const plan = simplePlan();
+    plan.spendingInRetirement = 0;
+    plan.assumptions = { ...plan.assumptions, stockReturn: 8, bondReturn: 4, cashReturn: 2 };
+    plan.accounts = [account({ type: "roth", balance: 100_000, stockPct: 50, cashPct: 25 })];
+    const rows = project(plan, 2026).rows;
+    // 50% × 8% + 25% bonds × 4% + 25% × 2% = 5.5%
+    expect(rows[1].balances.roth).toBeCloseTo(105_500, 5);
+  });
+
+  it("starts net worth at what was entered", () => {
+    const plan = examplePlan();
+    const row = project(plan, 2026).rows[0];
+    const accounts = plan.accounts.reduce((s, a) => s + a.balance, 0);
+    expect(row.balances.netWorth).toBeCloseTo(accounts + 650_000 - 185_000, 5);
+  });
+
+  it("covers spending and taxes exactly once retired, while money lasts", () => {
+    const result = project(examplePlan(), 2026);
+    const retired = result.rows.filter(
+      (r) => r.householdRetired && r.shortfall === 0 && r.saved === 0,
+    );
+    expect(retired.length).toBeGreaterThan(5);
+    for (const r of retired) {
+      const afterTax = Object.values(r.incomeAfterTax).reduce((s, v) => s + v, 0);
+      expect(afterTax).toBeCloseTo(r.spending, -1);
+      expect(r.totalIncome - r.taxes.total).toBeCloseTo(r.spending, -1);
+    }
+  });
+
+  it("takes RMDs from traditional accounts at the start age", () => {
+    const result = project(examplePlan(), 2026);
+    const at75 = result.rows.find((r) => r.ages.p1 === 75)!;
+    const at74 = result.rows.find((r) => r.ages.p1 === 74)!;
+    expect(at74.income.rmd).toBe(0);
+    expect(at75.income.rmd).toBeGreaterThan(0);
+  });
+
+  it("gives the survivor the larger Social Security benefit", () => {
+    const plan = examplePlan();
+    plan.people.p1.lifeExpectancy = 80;
+    const rows = project(plan, 2026).rows;
+    const lastJoint = rows.find((r) => r.ages.p1 === 80)!;
+    const firstSolo = rows.find((r) => r.year === lastJoint.year + 1)!;
+    expect(firstSolo.ages.p1).toBeNull();
+    const ratio = firstSolo.income.socialSecurity / firstSolo.inflationIndex;
+    expect(ratio).toBeCloseTo(3_100 * 12, 0);
+  });
+});

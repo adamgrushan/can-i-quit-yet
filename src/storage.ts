@@ -1,0 +1,105 @@
+// The plan is saved in this browser only (localStorage). Nothing is sent
+// anywhere. Plans can also be saved to and opened from a file.
+
+import { examplePlan, newId } from "./engine/defaults";
+import type { Plan } from "./engine/types";
+
+// Kept from the app's original name so plans already saved in browsers still load.
+const KEY = "wealth-advisor:plan:v1";
+
+export function loadPlan(): Plan {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) return normalizePlan(JSON.parse(raw));
+  } catch {
+    // Corrupt or unavailable storage: fall back to the example.
+  }
+  return examplePlan();
+}
+
+export function savePlan(plan: Plan) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(plan));
+  } catch {
+    // Storage can be unavailable (private mode); the app still works.
+  }
+}
+
+/** Fills in anything missing so older or hand-edited files still load. */
+export function normalizePlan(raw: unknown): Plan {
+  const base = examplePlan();
+  if (!raw || typeof raw !== "object") throw new Error("Not a plan file");
+  const r = raw as Partial<Plan>;
+  const list = <T extends { id: string }>(xs: unknown, template: () => T): T[] =>
+    Array.isArray(xs) ? xs.map((x) => ({ ...template(), ...(x as T), id: (x as T)?.id || newId() })) : [];
+  return {
+    hasSpouse: Boolean(r.hasSpouse ?? base.hasSpouse),
+    people: {
+      p1: { ...base.people.p1, ...(r.people?.p1 ?? {}) },
+      p2: { ...base.people.p2, ...(r.people?.p2 ?? {}) },
+    },
+    spendingBeforeRetirement: num(r.spendingBeforeRetirement, base.spendingBeforeRetirement),
+    spendingInRetirement: num(r.spendingInRetirement, base.spendingInRetirement),
+    // Older plans grew spending with inflation.
+    spendingGrowth: num(r.spendingGrowth, num(r.assumptions?.inflation, base.spendingGrowth)),
+    accounts: list(r.accounts, () => ({ ...base.accounts[0], name: "Account", contribution: 0 })),
+    otherIncome: list(r.otherIncome, () => ({
+      id: "",
+      name: "Income",
+      owner: "p1" as const,
+      annual: 0,
+      startAge: 65,
+      endAge: 120,
+      inflationAdjusted: false,
+      taxable: true,
+    })),
+    assets: list(r.assets, () => ({
+      id: "",
+      name: "Asset",
+      value: 0,
+      growth: 3,
+      sellAtAge: null,
+      replaceOnSale: false,
+    })),
+    loans: list(r.loans, () => ({ id: "", name: "Loan", balance: 0, rate: 5, monthlyPayment: 0, securedBy: "" })),
+    assumptions: normalizeAssumptions(r.assumptions, base.assumptions),
+  };
+}
+
+function normalizeAssumptions(raw: unknown, base: Plan["assumptions"]): Plan["assumptions"] {
+  const r = (raw ?? {}) as Partial<Plan["assumptions"]> & { glideStartAge?: number };
+  return {
+    stockReturn: num(r.stockReturn, base.stockReturn),
+    bondReturn: num(r.bondReturn, base.bondReturn),
+    cashReturn: num(r.cashReturn, base.cashReturn),
+    inflation: num(r.inflation, base.inflation),
+    stateTaxRate: num(r.stateTaxRate, base.stateTaxRate),
+    dividendYield: num(r.dividendYield, base.dividendYield),
+    // Older plans raised Social Security with inflation.
+    ssCola: num(r.ssCola, num(r.inflation, base.ssCola)),
+    // Plans from the stocks-to-bonds version keep their starting age.
+    returnDeclineStartAge: num(r.returnDeclineStartAge, num(r.glideStartAge, base.returnDeclineStartAge)),
+    returnDeclinePerYear: num(r.returnDeclinePerYear, base.returnDeclinePerYear),
+    returnFloor: num(r.returnFloor, base.returnFloor),
+    taxBracketsIndexed:
+      typeof r.taxBracketsIndexed === "boolean" ? r.taxBracketsIndexed : base.taxBracketsIndexed,
+  };
+}
+
+function num(v: unknown, fallback: number) {
+  return typeof v === "number" && Number.isFinite(v) ? v : fallback;
+}
+
+export function downloadPlan(plan: Plan) {
+  const blob = new Blob([JSON.stringify(plan, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "my-retirement-plan.json";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+export async function readPlanFile(file: File): Promise<Plan> {
+  return normalizePlan(JSON.parse(await file.text()));
+}
