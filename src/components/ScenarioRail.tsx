@@ -224,7 +224,7 @@ function Headline({
     return (
       <div className="scenario-headline">
         <span className="scenario-answer pending">???</span>
-        <span className="scenario-detail">Press Calculate to find out</span>
+        <span className="scenario-detail">Press Find out! for the answer</span>
       </div>
     );
   }

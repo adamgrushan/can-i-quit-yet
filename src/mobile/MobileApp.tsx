@@ -161,7 +161,7 @@ export function MobileApp(props: Props) {
                 props.onCalculate();
               }}
             >
-              Calculate
+              Find out!
             </button>
           </>
         )}

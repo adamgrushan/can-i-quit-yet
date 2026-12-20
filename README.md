@@ -17,7 +17,7 @@ Everything stays on your computer. Nothing is uploaded or sent anywhere.
    file and click the download button).
 2. Double-click it. It opens in your web browser.
 3. Change any number on the left; the charts update right away.
-4. Press **Calculate** for the answer: YES! or NOT YET. Change a number and it
+4. Press **Find out!** for the answer: YES! or NOT YET. Change a number and it
    asks again.
 
 Your numbers are saved in that browser automatically. Use **Save to file** to

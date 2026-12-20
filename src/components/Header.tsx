@@ -80,7 +80,7 @@ export function Header({ state, couple, question, run, onCalculate, actions, men
         <span className="slot" aria-live="polite">
           {state === "wait" ? (
             <button type="button" className="calculate" onClick={onCalculate}>
-              Calculate
+              Find out!
             </button>
           ) : shown === "wait" ? null : (
             <span ref={answerRef} tabIndex={-1} className={`answer answer-${shown}`}>

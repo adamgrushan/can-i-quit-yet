@@ -48,7 +48,7 @@ export function Summary({ plan, projection, dollars, revealed }: Props) {
         <div className="tile">
           <div className="tile-label">Money lasts</div>
           <div className="tile-value tile-pending">???</div>
-          <div className="tile-sub">Press Calculate to find out</div>
+          <div className="tile-sub">Press Find out! for the answer</div>
         </div>
       )}
       <div className="tile">
