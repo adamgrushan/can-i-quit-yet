@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { examplePlan } from "../engine/defaults";
 import type { Plan } from "../engine/types";
+import { normalizePlan } from "../storage";
 import { hasRetired, questionText, quitQuestion } from "./question";
 
 const TODAY = new Date(2026, 11, 19); // Dec 19, 2026
@@ -42,6 +43,18 @@ describe("the header's question", () => {
     const pat = plan({ spouse: false, patAt: 56 }).people.p1; // turns 56 on Aug 1, 2026
     expect(hasRetired(pat, new Date(2026, 6, 31))).toBe(false);
     expect(hasRetired(pat, new Date(2026, 7, 1))).toBe(true);
+  });
+
+  it("asks the app's own question on the untouched example", () => {
+    expect(ask(examplePlan())).toBe("Can I Quit Yet");
+    // Saved and reloaded, as on a return visit.
+    expect(ask(normalizePlan(JSON.parse(JSON.stringify(examplePlan()))))).toBe("Can I Quit Yet");
+  });
+
+  it("asks about the ages once the example is changed", () => {
+    const p = examplePlan();
+    p.people.p1.salary += 1;
+    expect(ask(p)).toBe("Can We Quit at 65 and 64");
   });
 
   it("ignores an age that's blank or still being typed", () => {

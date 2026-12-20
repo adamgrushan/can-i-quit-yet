@@ -5,7 +5,12 @@
 //   Two people, both still working     Can We Quit at 65 and 73?  (one age if the same)
 //   Two people, one already retired    Can I Quit at 65?          (the other's age)
 //   Everyone already retired           Can I / We Quit Yet?
+//   The example, untouched             Can I Quit Yet?
+//
+// The example is what a first visit opens on, so it asks the app's own
+// question. Any change makes it the visitor's plan, asked about by age.
 
+import { isExamplePlan } from "../engine/defaults";
 import type { Person, PersonId, Plan } from "../engine/types";
 
 export interface Question {
@@ -23,6 +28,7 @@ export function hasRetired(p: Person, today: Date): boolean {
 const usableAge = (age: number) => Number.isFinite(age) && age > 0 && age < 130;
 
 export function quitQuestion(plan: Plan, today: Date = new Date()): Question {
+  if (isExamplePlan(plan)) return { who: "I", ages: [] };
   const ids: PersonId[] = plan.hasSpouse ? ["p1", "p2"] : ["p1"];
   const ahead = ids
     .map((id) => plan.people[id])

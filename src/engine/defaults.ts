@@ -96,6 +96,29 @@ export function blankPlan(): Plan {
   };
 }
 
+/**
+ * The plan is still the example, untouched. Ids are made fresh each time the
+ * example is built, so they don't count.
+ */
+export function isExamplePlan(plan: Plan): boolean {
+  return sameIgnoringIds(plan, examplePlan());
+}
+
+function sameIgnoringIds(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (!a || !b || typeof a !== "object" || typeof b !== "object") return false;
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  const keys = (o: object) =>
+    Object.entries(o)
+      .filter(([k, v]) => k !== "id" && v !== undefined)
+      .map(([k]) => k);
+  const ka = keys(a);
+  return (
+    ka.length === keys(b).length &&
+    ka.every((k) => sameIgnoringIds((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k]))
+  );
+}
+
 export function newId(): string {
   return Math.random().toString(36).slice(2, 10);
 }
