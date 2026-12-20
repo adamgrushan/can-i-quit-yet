@@ -142,11 +142,17 @@ function her(): Side {
 }
 
 /**
- * He stands at x, she 150 units ahead. cls animates each person (never the
- * walkers, which stay on the ground). With arrive, each turns from facing
- * front and walks in from dx (in the couple's units), walkers and all.
+ * He stands at x, she gap units ahead (150 unless given). cls animates each
+ * person (never the walkers, which stay on the ground). With arrive, each
+ * turns from facing front and walks in from dx (in the couple's units),
+ * walkers and all.
  */
-function couple(x: number, y: number, sc: number, opt: { cls: [string, string]; arrive?: [number, number] }) {
+function couple(
+  x: number,
+  y: number,
+  sc: number,
+  opt: { cls: [string, string]; arrive?: [number, number]; gap?: number },
+) {
   const sh = (cx: number) => `<ellipse cx="${cx}" cy="1" rx="62" ry="5" fill="#000" opacity=".18"/>`;
   const one = (side: Side, shadowX: number, cls: string, dx?: number) => {
     const inner = `${sh(shadowX)}${side.walkers}<g class="cz-fig ${cls}"><g class="cz-body">${side.person}</g></g>`;
@@ -157,7 +163,7 @@ function couple(x: number, y: number, sc: number, opt: { cls: [string, string]; 
   return (
     `<g transform="translate(${x} ${y}) scale(${sc})">` +
     one(him(), 40, opt.cls[0], opt.arrive?.[0]) +
-    `<g transform="translate(150 0)">${one(her(), 36, opt.cls[1], opt.arrive?.[1])}</g>` +
+    `<g transform="translate(${opt.gap ?? 150} 0)">${one(her(), 36, opt.cls[1], opt.arrive?.[1])}</g>` +
     `</g>`
   );
 }
@@ -348,9 +354,9 @@ function yesScene() {
  */
 function noScene() {
   // The desk, monitor and plant, drawn at their old size, then made 1.25x
-  // bigger from the floor (y 268) and moved 30 closer to the couple.
+  // bigger from the floor (y 268) and moved 22 closer to the couple.
   const office =
-    `<g transform="translate(270 268) scale(1.25) translate(-300 -268)">` +
+    `<g transform="translate(278 268) scale(1.25) translate(-300 -268)">` +
     `<rect x="300" y="176" width="134" height="14" fill="#c98a4e" stroke="${INK}" stroke-width="3"/><path d="M310,190 V268 M424,190 V268" stroke="${INK}" stroke-width="4"/>` +
     `<rect x="340" y="110" width="80" height="54" rx="4" fill="#3ba3e0" stroke="${INK}" stroke-width="3"/><path d="M380,164 V176" stroke="${INK}" stroke-width="4"/>` +
     `<polyline class="cz-line" pathLength="1" points="350,122 364,128 378,125 392,142 410,154" fill="none" stroke="#ef4b3c" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>` +
@@ -360,9 +366,11 @@ function noScene() {
   return (
     `<g transform="${frame}"><g class="cz-office">${office}</g></g>` +
     leaving() +
-    // They turn where they took their walkers (his body at x 40, hers at 400
-    // in the waiting room), then walk right to the desk.
-    `<g transform="${frame}">${couple(40, 268, 0.8, { cls: ["cz-droop", "cz-droop cz-b"], arrive: [-13, 309] })}</g>`
+    // From the side they're drawn 1.15x, the same height as facing front, on
+    // the waiting room's floor (y 262); she walks 100 ahead so they and the
+    // desk fit. They turn where they took their walkers (his body at x 40,
+    // hers at 400), then walk right to the desk.
+    couple(37.3, 262, 1.15, { gap: 100, cls: ["cz-droop", "cz-droop cz-b"], arrive: [-10.7, 205.4] })
   );
 }
 
