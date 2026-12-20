@@ -327,7 +327,7 @@ export default function App() {
           )}
         </section>
 
-        <p className="notes">Your numbers stay on this computer. Not financial advice. Just math.</p>
+        <p className="notes">Not financial advice. Just math.</p>
       </main>
     </div>
   );
