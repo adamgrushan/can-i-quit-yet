@@ -139,6 +139,10 @@ button {
   display: block;
   width: 100%;
   height: 100%;
+  /* Arms up and walkers at the sides may reach past the box into the
+     header's spare room; only the floor (the header's bottom edge) clips. */
+  overflow: visible;
+  clip-path: inset(-40px -40px 0 -40px);
 }
 
 .ask {
@@ -370,9 +374,10 @@ button {
 /* ---- Cartoon animations -------------------------------------------------
    Calculate adds .play. The transition (see cartoons.ts): they stand up
    (0.1-0.55s), shuffle out to their walkers (0.55-1.25s) and take them; the
-   couch leaves from 1.3s while they walk on; at --cut the waiting room fades
-   into the answer's side view, whose animations start from --cut. With
-   reduced motion, nothing runs and the answer's picture just shows. */
+   couch leaves while they walk on. YES!: the couch flies off, they walk in
+   and, at --cut, cheer facing front. NOT YET.: they turn to the side
+   (1.5-1.8s) and walk right as the couch slides off and the office slides
+   in (1.85-2.85s); at --cut they sulk. Walkers never sink: only people move. */
 
 .cz-fig,
 .cz-cf,
@@ -388,17 +393,13 @@ button {
   transform-origin: center;
 }
 
-/* The waiting room shows only during the transition; the answer after it. */
+/* NOT YET.: the waiting room (just the couch by then) is gone after the cut. */
 .cz-from {
   opacity: 0;
 }
 
 .play .cz-from {
   animation: cz-fade 0.3s linear var(--cut) both reverse;
-}
-
-.play .cz-to {
-  animation: cz-fade 0.3s linear var(--cut) both;
 }
 
 @keyframes cz-fade {
@@ -481,13 +482,70 @@ button {
   }
 }
 
-/* NOT YET.: the couch slides off left as the office slides in. */
+/* NOT YET.: they turn to the side, front view squashing away as the side
+   view opens up... */
+.cz-turn-out,
+.cz-turn-in {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+.play .cz-turn-out {
+  animation: cz-squash 0.15s ease-in 1.5s both;
+}
+
+.play .cz-turn-in {
+  animation: cz-squash 0.15s ease-out 1.65s both reverse;
+}
+
+@keyframes cz-squash {
+  to {
+    transform: scaleX(0);
+  }
+}
+
+/* ...then walk right, stepping, as the couch slides off left and the office
+   slides in from the right. */
+.play .cz-arrive {
+  animation: cz-stroll 1s ease-in-out 1.85s both reverse;
+}
+
+@keyframes cz-stroll {
+  0% {
+    transform: none;
+  }
+  12.5% {
+    transform: translate(calc(var(--dx) * 0.125), -7px);
+  }
+  25% {
+    transform: translate(calc(var(--dx) * 0.25), 0);
+  }
+  37.5% {
+    transform: translate(calc(var(--dx) * 0.375), -7px);
+  }
+  50% {
+    transform: translate(calc(var(--dx) * 0.5), 0);
+  }
+  62.5% {
+    transform: translate(calc(var(--dx) * 0.625), -7px);
+  }
+  75% {
+    transform: translate(calc(var(--dx) * 0.75), 0);
+  }
+  87.5% {
+    transform: translate(calc(var(--dx) * 0.875), -7px);
+  }
+  100% {
+    transform: translate(var(--dx), 0);
+  }
+}
+
 .play .cz-away {
-  animation: cz-slide 0.9s ease-in-out 1.3s both reverse;
+  animation: cz-slide 1s ease-in-out 1.85s both reverse;
 }
 
 .play .cz-office {
-  animation: cz-slide-in 0.9s ease-in-out 1.3s both;
+  animation: cz-slide-in 1s ease-in-out 1.85s both;
 }
 
 @keyframes cz-slide {
@@ -516,30 +574,69 @@ button {
   }
 }
 
-.play .cz-dance {
-  animation: cz-dance 0.9s ease-in-out calc(var(--cut) + 0.35s) 3 both;
+/* YES!: still facing front, each keeps a hand on the walker, throws the
+   other arm up and pumps it, hopping. */
+.cz-arm-up {
+  opacity: 0;
+  transform-box: fill-box;
 }
 
-.play .cz-dance.cz-b {
-  animation-delay: calc(var(--cut) + 0.6s);
+.cz-arm-him {
+  transform-origin: 100% 100%;
 }
 
-@keyframes cz-dance {
-  0%,
-  50%,
-  100% {
-    transform: none;
-  }
-  25% {
-    transform: translateY(-11px) rotate(-6deg);
-  }
-  75% {
-    transform: translateY(-11px) rotate(6deg);
+.cz-arm-her {
+  transform-origin: 0% 100%;
+}
+
+.play .cz-arm-down {
+  animation: cz-hide 0.05s linear var(--cut) both;
+}
+
+.play .cz-arm-up {
+  animation:
+    cz-show 0.05s linear var(--cut) both,
+    cz-pump 0.4s ease-in-out calc(var(--cut) + 0.05s) 9 alternate both;
+}
+
+@keyframes cz-hide {
+  to {
+    opacity: 0;
   }
 }
 
-/* The sulk: a deep slump with a sag partway, heads hanging, then slow sighs
-   that keep going. */
+@keyframes cz-show {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes cz-pump {
+  from {
+    transform: rotate(-16deg);
+  }
+  to {
+    transform: rotate(10deg);
+  }
+}
+
+.play .cz-hop {
+  animation: cz-hop 0.4s ease-in-out calc(var(--cut) + 0.05s) 8 alternate both;
+}
+
+.play .cz-hop.cz-b {
+  animation-delay: calc(var(--cut) + 0.25s);
+}
+
+@keyframes cz-hop {
+  to {
+    transform: translateY(-6px);
+  }
+}
+
+/* The sulk (people only, pivoting at their feet so they stay on the floor):
+   a deep slump over the walker with a sag partway, heads hanging, then slow
+   sighs that keep going. */
 .play .cz-droop {
   animation: cz-droop 1.6s ease-in-out calc(var(--cut) + 0.3s) both;
 }
@@ -553,13 +650,13 @@ button {
     transform: none;
   }
   45% {
-    transform: translateY(10px) rotate(10deg) scaleY(0.86);
+    transform: rotate(10deg) scaleY(0.86);
   }
   60% {
-    transform: translateY(7px) rotate(8deg) scaleY(0.9);
+    transform: rotate(8deg) scaleY(0.9);
   }
   100% {
-    transform: translateY(13px) rotate(12deg) scaleY(0.83);
+    transform: rotate(12deg) scaleY(0.83);
   }
 }
 
@@ -603,10 +700,10 @@ button {
     transform: none;
   }
   30% {
-    transform: translateY(-5px) scaleY(1.03);
+    transform: scaleY(1.04);
   }
   65% {
-    transform: translateY(4px) scaleY(0.95);
+    transform: scaleY(0.95);
   }
 }
 
@@ -678,12 +775,16 @@ button {
   }
 }
 
+/* Reduced motion: every animation jumps straight to its end, so the cartoon
+   shows its final picture (and the waiting room sits still). */
 @media (prefers-reduced-motion: reduce) {
   .topbar,
   .topbar *,
   .topbar *::before,
   .topbar *::after {
-    animation: none !important;
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
     transition: none !important;
   }
 }

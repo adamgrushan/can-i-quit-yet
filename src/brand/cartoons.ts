@@ -5,9 +5,9 @@
 // and run when the wrapper has the "play" class (see styles.css).
 //
 // Calculate plays a transition from the waiting room: they stand up, shuffle
-// out to their walkers and take them. For YES! the couch flies off; for NOT
-// YET. it slides away left as the office slides in. Then, at --cut, the
-// cartoon cuts to the side view: they cheer, or sulk.
+// out to their walkers and take them. For YES! the couch flies off and they
+// walk in and cheer, facing front. For NOT YET. the couch slides away left as
+// the office slides in, then, at --cut, it cuts to the side view: they sulk.
 
 export type HeaderState = "wait" | "yes" | "no";
 
@@ -59,8 +59,6 @@ const A = {
   clasp: "#ffd23f",
 };
 
-type Pose = "cheer" | undefined;
-
 /* ---- Side view (standing at their walkers) ---- */
 
 function walker(x0: number, x1: number, top: number, dy: number, col: string) {
@@ -106,46 +104,56 @@ function herHead() {
   );
 }
 
-function him(pose: Pose) {
-  let s = walker(71, 107, -117, 3, A.walkerFar);
-  s += L("M20,-152 L36,-122 L66,-115", A.hisTop2, 13) + C(68, -115, 6, A.skin);
+/** A side-view figure: walkers (which stay put) and the person (who moves). */
+interface Side {
+  walkers: string;
+  person: string;
+}
+
+function him(): Side {
+  const walkers = walker(71, 107, -117, 3, A.walkerFar) + walker(64, 100, -114, 0, A.walker);
+  let s = L("M20,-152 L36,-122 L66,-115", A.hisTop2, 13) + C(68, -115, 6, A.skin);
   s += L("M-2,-90 L-8,-48 L-12,-14", A.pants, 19) + L("M-22,-5 L-2,-5", A.shoe, 11);
   s += L("M4,-90 L12,-48 L14,-14", A.pants, 19) + L("M6,-5 L28,-5", A.shoe, 11);
   s += S("M-14,-86 C-22,-118 -12,-158 12,-168 C30,-174 42,-160 40,-142 C38,-122 30,-102 20,-86 Z", A.hisTop);
   for (const [x, y] of [[34, -140], [32, -124], [27, -108]]) s += `<circle cx="${x}" cy="${y}" r="2.2" fill="${INK}"/>`;
-  s += `<g class="cz-head cz-head-him">${L("M28,-164 L36,-174", A.skin, 11) + hisHead()}</g>` + walker(64, 100, -114, 0, A.walker);
-  return (
-    s +
-    (pose === "cheer"
-      ? L("M24,-150 L58,-150 L80,-184", A.hisTop, 13) + C(82, -187, 7, A.skin)
-      : L("M24,-150 L42,-120 L70,-112", A.hisTop, 13) + C(72, -112, 6.5, A.skin))
-  );
+  s += `<g class="cz-head cz-head-him">${L("M28,-164 L36,-174", A.skin, 11) + hisHead()}</g>`;
+  return { walkers, person: s + L("M24,-150 L42,-120 L70,-112", A.hisTop, 13) + C(72, -112, 6.5, A.skin) };
 }
 
-function her(pose: Pose) {
-  let s = walker(61, 95, -103, 3, A.walkerFar);
-  s += L("M18,-134 L31,-108 L56,-103", A.herTop2, 11) + C(58, -103, 5.5, A.skin2);
+function her(): Side {
+  // Her bag hangs on the walker, so it stays with it.
+  const walkers =
+    walker(61, 95, -103, 3, A.walkerFar) +
+    walker(54, 88, -100, 0, A.walker) +
+    L("M69,-90 Q76,-108 83,-90", INK, 2.5) +
+    S("M64,-90 H88 L86,-72 Q86,-68 82,-68 H70 Q66,-68 66,-72 Z", A.bag) +
+    `<circle cx="76" cy="-87" r="2.2" fill="${A.clasp}"/>`;
+  let s = L("M18,-134 L31,-108 L56,-103", A.herTop2, 11) + C(58, -103, 5.5, A.skin2);
   s += L("M-2,-50 L-6,-13", A.skin2, 9) + L("M-15,-4.5 L-1,-4.5", A.shoe, 9) + L("M6,-50 L12,-13", A.skin2, 9) + L("M6,-4.5 L22,-4.5", A.shoe, 9);
   s += S("M-12,-90 L22,-90 L31,-47 Q8,-41 -21,-47 Z", A.dress);
   s += S("M-13,-86 C-18,-112 -8,-138 12,-146 C26,-151 34,-140 32,-126 C30,-110 26,-98 22,-86 Z", A.herTop);
-  s += `<g class="cz-head cz-head-her">${L("M24,-144 L30,-152", A.skin2, 9) + herHead()}</g>` + walker(54, 88, -100, 0, A.walker);
-  s += L("M69,-90 Q76,-108 83,-90", INK, 2.5) + S("M64,-90 H88 L86,-72 Q86,-68 82,-68 H70 Q66,-68 66,-72 Z", A.bag) + `<circle cx="76" cy="-87" r="2.2" fill="${A.clasp}"/>`;
-  return (
-    s +
-    (pose === "cheer"
-      ? L("M20,-132 L46,-130 L64,-164", A.herTop, 11) + C(66, -167, 6, A.skin2)
-      : L("M20,-132 L34,-106 L60,-100", A.herTop, 11) + C(62, -100, 5.5, A.skin2))
-  );
+  s += `<g class="cz-head cz-head-her">${L("M24,-144 L30,-152", A.skin2, 9) + herHead()}</g>`;
+  return { walkers, person: s + L("M20,-132 L34,-106 L60,-100", A.herTop, 11) + C(62, -100, 5.5, A.skin2) };
 }
 
-/** He stands at x, she stands 150 units ahead. cls animates each figure. */
-function couple(x: number, y: number, sc: number, opt: { pose?: Pose; cls: [string, string] }) {
-  const [c1, c2] = opt.cls;
+/**
+ * He stands at x, she 150 units ahead. cls animates each person (never the
+ * walkers, which stay on the ground). With arrive, each turns from facing
+ * front and walks in from dx (in the couple's units), walkers and all.
+ */
+function couple(x: number, y: number, sc: number, opt: { cls: [string, string]; arrive?: [number, number] }) {
   const sh = (cx: number) => `<ellipse cx="${cx}" cy="1" rx="62" ry="5" fill="#000" opacity=".18"/>`;
+  const one = (side: Side, shadowX: number, cls: string, dx?: number) => {
+    const inner = `${sh(shadowX)}${side.walkers}<g class="cz-fig ${cls}"><g class="cz-body">${side.person}</g></g>`;
+    return dx === undefined
+      ? `<g>${inner}</g>`
+      : `<g class="cz-arrive" style="--dx:${dx}px"><g class="cz-turn-in">${inner}</g></g>`;
+  };
   return (
     `<g transform="translate(${x} ${y}) scale(${sc})">` +
-    `<g>${sh(40)}<g class="cz-fig ${c1}"><g class="cz-body">${him(opt.pose)}</g></g></g>` +
-    `<g transform="translate(150 0)">${sh(36)}<g class="cz-fig ${c2}"><g class="cz-body">${her(opt.pose)}</g></g></g>` +
+    one(him(), 40, opt.cls[0], opt.arrive?.[0]) +
+    `<g transform="translate(150 0)">${one(her(), 36, opt.cls[1], opt.arrive?.[1])}</g>` +
     `</g>`
   );
 }
@@ -154,7 +162,7 @@ function couple(x: number, y: number, sc: number, opt: { pose?: Pose; cls: [stri
    To stand up, everything above the legs (.cz-up) rises 30 and the legs
    (.cz-legs) stretch from the feet by --leg to meet it. */
 
-function himSeated() {
+function himSeated(cheer = false) {
   let s =
     `<g class="cz-legs" style="--leg:1.55">${L("M-11,8 L-12,52", A.pants, 17) + L("M11,8 L12,52", A.pants, 17)}</g>` +
     `<ellipse cx="-14" cy="57" rx="12" ry="6.5" fill="${A.shoe}" stroke="${INK}" stroke-width="4.8"/><ellipse cx="14" cy="57" rx="12" ry="6.5" fill="${A.shoe}" stroke="${INK}" stroke-width="4.8"/>` +
@@ -164,10 +172,12 @@ function himSeated() {
     S("M-9,-79 L0,-63 L9,-79 Z", "#fff");
   for (const y of [-56, -42, -28]) s += `<circle cx="0" cy="${y}" r="2.2" fill="${INK}"/>`;
   s +=
-    L("M-24,-70 L-34,-40 L-19,-4", A.hisTop2, 13) +
+    `<g class="cz-arm-down">${L("M-24,-70 L-34,-40 L-19,-4", A.hisTop2, 13) + C(-19, -3, 6.5, A.skin)}</g>` +
     L("M24,-70 L34,-40 L19,-4", A.hisTop2, 13) +
-    C(-19, -3, 6.5, A.skin) +
-    C(19, -3, 6.5, A.skin);
+    C(19, -3, 6.5, A.skin) +
+    (cheer
+      ? `<g class="cz-arm-up cz-arm-him">${L("M-24,-70 L-44,-94 L-42,-124", A.hisTop2, 13) + C(-42, -128, 7, A.skin)}</g>`
+      : "");
   const head =
     L("M0,-80 L0,-88", A.skin, 12) +
     C(0, -106, 21, A.skin) +
@@ -183,7 +193,7 @@ function himSeated() {
   return s + `<g class="cz-peek">${head}</g></g>`;
 }
 
-function herSeated() {
+function herSeated(cheer = false) {
   let s =
     `<g class="cz-legs" style="--leg:1.5">${L("M-10,10 L-11,50", A.skin2, 11) + L("M10,10 L11,50", A.skin2, 11)}</g>` +
     `<ellipse cx="-12" cy="55" rx="10" ry="6" fill="${A.shoe}" stroke="${INK}" stroke-width="4.8"/><ellipse cx="12" cy="55" rx="10" ry="6" fill="${A.shoe}" stroke="${INK}" stroke-width="4.8"/>` +
@@ -193,12 +203,15 @@ function herSeated() {
   for (let t = -3; t <= 3; t++) s += `<circle cx="${t * 3.6}" cy="${-62 - t * t * 0.9}" r="2" fill="#fff" stroke="${INK}" stroke-width="1"/>`;
   s +=
     L("M-21,-62 L-29,-34 L-12,-7", A.herTop2, 11) +
-    L("M21,-62 L29,-34 L12,-7", A.herTop2, 11) +
+    `<g class="cz-arm-down">${L("M21,-62 L29,-34 L12,-7", A.herTop2, 11)}</g>` +
     L("M-8,-16 Q0,-30 8,-16", INK, 2.5) +
     S("M-15,-16 H15 L13,2 Q13,6 9,6 H-9 Q-13,6 -13,2 Z", A.bag) +
     `<circle cx="0" cy="-12" r="2.2" fill="${A.clasp}"/>` +
     C(-13, -7, 5.5, A.skin2) +
-    C(13, -7, 5.5, A.skin2);
+    `<g class="cz-arm-down">${C(13, -7, 5.5, A.skin2)}</g>` +
+    (cheer
+      ? `<g class="cz-arm-up cz-arm-her">${L("M21,-62 L40,-84 L41,-114", A.herTop2, 11) + C(41, -118, 6, A.skin2)}</g>`
+      : "");
   let head = L("M0,-72 L0,-80", A.skin2, 10) + C(0, -96, 18, A.skin2);
   for (const [x, y, r] of [[-20, -96, 8], [20, -95, 8], [-16, -108, 9], [-6, -116, 9.5], [7, -116, 9.5], [17, -107, 9]]) head += C(x, y, r, A.herHair);
   head +=
@@ -269,24 +282,44 @@ function waitScene() {
 }
 
 /**
- * The waiting room as Calculate is pressed: they stand up, shuffle out to
- * their walkers (dx) and take them, then walk on with them (dx2) for d2
- * seconds from t2. The couch leaves by its class. All of it fades at --cut.
+ * NOT YET.: the waiting room as Calculate is pressed. They stand up, shuffle
+ * out to their walkers and take them, then turn to the side (the side view
+ * takes over); the couch slides away left as they walk right.
  */
-function leaving(couchCls: string, walkOn: [number, number], t2: number, d2: number) {
-  const person = (seatX: number, dx: number, dx2: number, figure: string, w0: number) =>
-    `<g class="cz-in" style="--dx:${dx2}px;--t2:${t2}s;--d2:${d2}s">` +
-    `<g transform="translate(${seatX} 200)"><g class="cz-out" style="--dx:${dx}px">${figure}</g></g>` +
-    `<g class="cz-grab">${walkerFront(w0, w0 + 40, 172)}</g></g>`;
+function leaving() {
   return (
-    `<g class="cz-from"><g class="${couchCls}">${couch()}</g>` +
-    person(168, -128, walkOn[0], himSeated(), 20) +
-    person(272, 128, walkOn[1], herSeated(), 380) +
+    `<g class="cz-from"><g class="cz-away">${couch()}</g>` +
+    `<g class="cz-turn-out">${getUp(168, -128, 0, 0, 0, himSeated(), 20)}</g>` +
+    `<g class="cz-turn-out">${getUp(272, 128, 0, 0, 0, herSeated(), 380)}</g>` +
     `</g>`
   );
 }
 
-/** Yes: the couch flies off, then confetti falls and they dance. */
+/**
+ * One of them, seated at seatX: stands up, shuffles dx to the walker parked
+ * at w0, takes it, then walks on dx2 with it for d2 seconds from t2.
+ */
+function getUp(
+  seatX: number,
+  dx: number,
+  dx2: number,
+  t2: number,
+  d2: number,
+  figure: string,
+  w0: number,
+  hop = "",
+) {
+  return (
+    `<g class="cz-in" style="--dx:${dx2}px;--t2:${t2}s;--d2:${d2}s">` +
+    `<g transform="translate(${seatX} 200)"><g class="cz-out" style="--dx:${dx}px"><g class="${hop}">${figure}</g></g></g>` +
+    `<g class="cz-grab">${walkerFront(w0, w0 + 40, 172)}</g></g>`
+  );
+}
+
+/**
+ * Yes: the couch flies off, they walk in with their walkers, and cheer facing
+ * front: a hand on the walker, the other arm up, hopping, as confetti falls.
+ */
 function yesScene() {
   let seed = 11;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -298,10 +331,10 @@ function yesScene() {
     cf += `<rect class="cz-cf" x="${x.toFixed(0)}" y="${y.toFixed(0)}" width="9" height="15" rx="1.5" fill="${cols[i % 6]}" stroke="${INK}" stroke-width="2" transform="rotate(${a.toFixed(0)} ${(x + 4).toFixed(0)} ${(y + 7).toFixed(0)})" style="--d:${(rnd() * 1.1).toFixed(2)}s;--t:${(2 + rnd() * 0.9).toFixed(2)}s;--r:${(300 + rnd() * 500).toFixed(0)}deg"/>`;
   }
   return (
-    leaving("cz-fly", [70, -135], 1.9, 0.55) +
-    `<g transform="${reframe("yes")}"><g class="cz-to">` +
-    couple(46, 268, 0.82, { pose: "cheer", cls: ["cz-dance", "cz-dance cz-b"] }) +
-    `<g>${cf}</g></g></g>`
+    `<g class="cz-fly">${couch()}</g>` +
+    getUp(168, -128, 100, 1.9, 0.55, himSeated(true), 20, "cz-hop") +
+    getUp(272, 128, -125, 1.9, 0.55, herSeated(true), 380, "cz-hop cz-b") +
+    `<g transform="${reframe("yes")}">${cf}</g>`
   );
 }
 
@@ -326,14 +359,16 @@ function noScene() {
   const frame = reframe("no");
   return (
     `<g transform="${frame}"><g class="cz-office">${office}</g></g>` +
-    leaving("cz-away", [25, -210], 1.3, 0.9) +
-    `<g transform="${frame}"><g class="cz-to">${couple(40, 268, 0.8, { cls: ["cz-droop", "cz-droop cz-b"] })}</g></g>`
+    leaving() +
+    // They turn where they took their walkers (his body at x 40, hers at 400
+    // in the waiting room), then walk right to the desk.
+    `<g transform="${frame}">${couple(40, 268, 0.8, { cls: ["cz-droop", "cz-droop cz-b"], arrive: [-13, 309] })}</g>`
   );
 }
 
 const SCENE: Record<HeaderState, () => string> = { wait: waitScene, yes: yesScene, no: noScene };
 /** When the transition cuts from the waiting room to the answer's cartoon, in ms. */
-export const CUT_MS: Record<HeaderState, number> = { wait: 0, yes: 2450, no: 2200 };
+export const CUT_MS: Record<HeaderState, number> = { wait: 0, yes: 2450, no: 2850 };
 
 export function sceneSvg(state: HeaderState) {
   return `<svg viewBox="${CROP.wait}" style="--cut:${CUT_MS[state] / 1000}s" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">${SCENE[state]()}</svg>`;
