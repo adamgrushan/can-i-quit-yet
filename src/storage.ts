@@ -1,7 +1,7 @@
 // The plan is saved in this browser only (localStorage). Nothing is sent
 // anywhere. Plans can also be saved to and opened from a file.
 
-import { examplePlan, newId } from "./engine/defaults";
+import { account, examplePlan, newId } from "./engine/defaults";
 import type { Asset, LifeEvent, PersonId, Plan } from "./engine/types";
 
 // Kept from the app's original name so plans already saved in browsers still load.
@@ -28,7 +28,8 @@ export function savePlan(plan: Plan) {
 /** Fills in anything missing so older or hand-edited files still load. */
 export function normalizePlan(raw: unknown): Plan {
   const base = examplePlan();
-  if (!raw || typeof raw !== "object") throw new Error("Not a plan file");
+  // Every saved plan has people; any other JSON (an array, another app's file) isn't one.
+  if (!raw || typeof raw !== "object" || !("people" in raw)) throw new Error("Not a plan file");
   const r = raw as Partial<Plan>;
   const list = <T extends { id: string }>(xs: unknown, template: () => T): T[] =>
     Array.isArray(xs) ? xs.map((x) => ({ ...template(), ...(x as T), id: (x as T)?.id || newId() })) : [];
@@ -43,7 +44,7 @@ export function normalizePlan(raw: unknown): Plan {
     spendingInRetirement: num(r.spendingInRetirement, base.spendingInRetirement),
     // Older plans grew spending with inflation.
     spendingGrowth: num(r.spendingGrowth, num(r.assumptions?.inflation, base.spendingGrowth)),
-    accounts: list(r.accounts, () => ({ ...base.accounts[0], name: "Account", contribution: 0 })),
+    accounts: list(r.accounts, account),
     otherIncome: list(r.otherIncome, () => ({
       id: "",
       name: "Income",

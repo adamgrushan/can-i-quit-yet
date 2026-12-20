@@ -73,8 +73,9 @@ export function Tooltip({
       </div>
       {events.length > 0 && (
         <ul className="tt-events">
-          {events.map((m) => (
-            <li key={m.label} className={m.kind === "depleted" ? "critical" : undefined}>
+          {/* Labels can repeat (two assets with one name), so they're keyed by place. */}
+          {events.map((m, i) => (
+            <li key={i} className={m.kind === "depleted" ? "critical" : undefined}>
               {m.kind === "depleted" ? "⚠ " : "• "}
               {m.label}
             </li>

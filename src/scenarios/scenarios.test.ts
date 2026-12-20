@@ -126,6 +126,16 @@ describe("change descriptions", () => {
     expect(lines).toContain("You retire at 65 → 62");
     expect(lines).toContain("Your salary $120K → $100K (−17%)");
   });
+
+  it("leave out a removal once Baseline has removed it too", () => {
+    const base = examplePlan();
+    const scenario = clone(base);
+    scenario.accounts = scenario.accounts.slice(1);
+    const o = diffPlan(base, scenario);
+    const newBase = clone(base);
+    newBase.accounts = newBase.accounts.slice(1);
+    expect(describeChanges(newBase, o)).toEqual([]);
+  });
 });
 
 describe("Baseline's name", () => {

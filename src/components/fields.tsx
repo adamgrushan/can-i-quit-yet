@@ -93,7 +93,8 @@ export function NumberField({
           onBlur={() => setDraft(null)}
           onChange={(e) => {
             setDraft(e.target.value);
-            onChange(clamp(parseNumber(e.target.value)));
+            // An emptied box means "not entered" (0), not the field's minimum.
+            onChange(blankZero && e.target.value === "" ? 0 : clamp(parseNumber(e.target.value)));
           }}
         />
         {suffix && <span className="affix">{suffix}</span>}

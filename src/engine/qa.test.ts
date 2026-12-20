@@ -285,6 +285,11 @@ describe("11. saving and reloading", () => {
     }
   });
 
+  it("a file that isn't a saved plan is refused", () => {
+    expect(() => normalizePlan([])).toThrow();
+    expect(() => normalizePlan({ name: "can-i-quit-yet", private: true })).toThrow();
+  });
+
   it("older saved plans get sensible defaults", () => {
     const old = JSON.parse(JSON.stringify(examplePlan()));
     delete old.assumptions.ssCola;

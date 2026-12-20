@@ -64,7 +64,12 @@ export function MobileChart({ plan, projection, dollars, panel }: Props) {
   );
 
   if (rows.length === 0) {
-    return <div className="empty">Fill in a birthday and “Plan to live to” to see the charts.</div>;
+    // The width is measured on this same element, so it's ready when the rows arrive.
+    return (
+      <div className="chart-wrap empty" ref={wrapRef}>
+        Fill in a birthday and “Plan to live to” to see the charts.
+      </div>
+    );
   }
 
   // Until a year is picked, the handle waits at retirement: where the story turns.

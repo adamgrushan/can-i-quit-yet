@@ -78,7 +78,7 @@ export function Header({ state, couple, question, onCalculate, actions, menu }: 
               Find out!
             </button>
           ) : shown === "wait" ? null : (
-            <span ref={answerRef} tabIndex={-1} className={`answer answer-${shown}`}>
+            <span ref={answerRef} tabIndex={-1} className="answer">
               {ANSWER[shown]}
             </span>
           )}

@@ -142,7 +142,9 @@ function listLines<T extends { id: string; name: string }>(
   }
   for (const id of changes.removed ?? []) {
     const item = base.find((x) => x.id === id);
-    out.push(`Removes ${item?.name || kind}`);
+    // Baseline has deleted it too, so there's nothing left to remove.
+    if (!item) continue;
+    out.push(`Removes ${item.name || kind}`);
   }
   for (const [id, patch] of Object.entries(changes.patches ?? {})) {
     const before = base.find((x) => x.id === id);

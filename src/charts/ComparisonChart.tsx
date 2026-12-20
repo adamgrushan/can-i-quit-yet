@@ -36,12 +36,14 @@ export function ComparisonChart({ scenarios, selectedId, baseline, dollars }: Pr
   const width = useWidth(wrapRef);
   const [hover, setHover] = useState<{ year: number; y: number } | null>(null);
 
-  const series = scenarios.map((s) => ({
-    ...s,
-    points: s.projection.rows.map((r) => ({ year: r.year, value: netWorth(r, dollars) })),
-  }));
-  const years = series.flatMap((s) => s.points.map((p) => p.year));
-  if (series.length === 0 || years.length === 0) {
+  // A scenario with no years yet (no birthday or "Plan to live to") has no line.
+  const series = scenarios
+    .filter((s) => s.projection.rows.length > 0)
+    .map((s) => ({
+      ...s,
+      points: s.projection.rows.map((r) => ({ year: r.year, value: netWorth(r, dollars) })),
+    }));
+  if (series.length === 0) {
     return (
       <div className="chart-wrap" ref={wrapRef}>
         <p className="empty">Check a scenario in the list to draw it here.</p>
@@ -49,6 +51,7 @@ export function ComparisonChart({ scenarios, selectedId, baseline, dollars }: Pr
     );
   }
 
+  const years = series.flatMap((s) => s.points.map((p) => p.year));
   const minYear = Math.min(...years);
   const maxYear = Math.max(...years);
   const plotW = Math.max(200, width - MARGIN.left - MARGIN.right);

@@ -271,12 +271,14 @@ export default function App() {
               const source = scn.scenarios.find((s) => s.id === id)!;
               addScenario(`${source.name} copy`, source.overrides);
             }}
-            onReset={(id) =>
+            onReset={(id) => {
+              // Its numbers change, so like any change it goes back to the waiting room.
+              setRevealed(false);
               setScn((prev) => ({
                 ...prev,
                 scenarios: prev.scenarios.map((s) => (s.id === id ? { ...s, overrides: {} } : s)),
-              }))
-            }
+              }));
+            }}
             onDelete={(id) =>
               setScn((prev) => ({
                 ...prev,

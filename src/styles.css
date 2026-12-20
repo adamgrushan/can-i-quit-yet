@@ -54,7 +54,6 @@
 html,
 body {
   margin: 0;
-  height: 100%;
   background: var(--page);
   color: var(--ink);
   font-family: var(--font);
@@ -241,19 +240,10 @@ button {
   -webkit-text-stroke: 2.5px var(--ink);
   paint-order: stroke fill;
   white-space: nowrap;
+  color: #fff;
+  text-shadow: 4px 4px 0 var(--ink);
   outline: none;
   animation: cz-popin 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both;
-}
-
-.answer-yes {
-  color: #fff;
-  text-shadow: 4px 4px 0 var(--ink);
-}
-
-/* White, since the wall behind it is red. */
-.answer-no {
-  color: #fff;
-  text-shadow: 4px 4px 0 var(--ink);
 }
 
 .actions {

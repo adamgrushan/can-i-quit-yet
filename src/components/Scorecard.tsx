@@ -66,10 +66,11 @@ export function Scorecard({ scenarios, projections, dollars, revealed }: Props) 
     },
   ];
 
-  const baseline = scenarios.find((s) => s.isBaseline);
+  // A scenario with no years yet (no birthday or "Plan to live to") gets no column.
+  const shown = scenarios.filter((s) => projections[s.id].rows.length > 0);
+  const baseline = shown.find((s) => s.isBaseline);
   const baseName = baselineName(scenarios);
   const baseProjection = baseline ? projections[baseline.id] : undefined;
-  const shown = scenarios.filter((s) => projections[s.id]?.rows.length);
 
   return (
     <div className="table-wrap scorecard">

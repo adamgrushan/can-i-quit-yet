@@ -106,8 +106,9 @@ export function ScenarioRail(props: Props) {
                     <p className="scenario-same">Same as {baseName}</p>
                   ) : (
                     <ul>
-                      {changes.slice(0, MAX_LINES).map((line) => (
-                        <li key={line}>{line}</li>
+                      {/* Lines can repeat (two accounts added), so they're keyed by place. */}
+                      {changes.slice(0, MAX_LINES).map((line, i) => (
+                        <li key={i}>{line}</li>
                       ))}
                       {changes.length > MAX_LINES && (
                         <li className="scenario-more">+{changes.length - MAX_LINES} more</li>

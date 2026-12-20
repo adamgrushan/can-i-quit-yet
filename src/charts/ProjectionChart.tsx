@@ -121,9 +121,10 @@ export function ProjectionChart({ plan, projection, dollars }: Props) {
   const onKey = (e: KeyboardEvent) => {
     if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
     e.preventDefault();
-    const cur = hover?.index ?? 0;
-    const next = Math.max(0, Math.min(rows.length - 1, cur + (e.key === "ArrowRight" ? 1 : -1)));
-    setHover({ index: next, y: hover?.y ?? LANE + 40, panel: hover?.panel ?? "income" });
+    // The first press shows the first year; later ones step from the year shown.
+    const step = e.key === "ArrowRight" ? 1 : -1;
+    const index = hover ? Math.max(0, Math.min(rows.length - 1, hover.index + step)) : 0;
+    setHover({ index, y: hover?.y ?? LANE + 40, panel: hover?.panel ?? "income" });
   };
   const hovered = hover ? rows[hover.index] : null;
   // Hover effects (line, fading, dot) stay on the chart under the pointer.
@@ -186,7 +187,12 @@ export function ProjectionChart({ plan, projection, dollars }: Props) {
   const last = rows[rows.length - 1];
 
   if (rows.length === 0) {
-    return <div className="empty">Fill in a birthday and “Plan to live to” to see the charts.</div>;
+    // The width is measured on this same element, so it's ready when the rows arrive.
+    return (
+      <div className="chart-wrap empty" ref={wrapRef}>
+        Fill in a birthday and “Plan to live to” to see the charts.
+      </div>
+    );
   }
 
   return (
@@ -496,10 +502,8 @@ function roundedRect(x: number, y: number, w: number, h: number, r: number, end:
 export function useWidth(ref: RefObject<HTMLDivElement | null>) {
   const [width, setWidth] = useState(900);
   useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
     const ro = new ResizeObserver(([entry]) => setWidth(Math.floor(entry.contentRect.width)));
-    ro.observe(el);
+    ro.observe(ref.current!);
     return () => ro.disconnect();
   }, [ref]);
   return width;
