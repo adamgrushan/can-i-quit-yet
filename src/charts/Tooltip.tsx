@@ -89,11 +89,11 @@ export function Tooltip({
             <Row value={money(adj(row.shortfall))} label="⚠ Not covered (shortfall)" critical />
           )}
           <Totals
-            inLabel="Total funding"
+            inLabel="All money in"
             inflow={adj(funding)}
             expenses={adj(expenses)}
             expensesColor="var(--ink)"
-            netLabel="Net savings"
+            netLabel={() => "Left over (back into savings)"}
           />
         </>
       )}
@@ -107,10 +107,12 @@ export function Tooltip({
           {flow.inflow <= 1 && <Row value={money(0)} label="None" />}
           <Expenses row={row} adj={adj} title="Money out" />
           <Totals
-            inLabel="Total money in"
+            inLabel="Money in, not from savings"
             inflow={adj(flow.inflow)}
             expenses={adj(flow.outflow)}
-            netLabel="Difference"
+            // Says which way, so the amount needs no sign.
+            netLabel={(net) => (net < 0 ? "Savings shrink by" : "Savings grow by")}
+            unsigned
             netColor="var(--ink)"
           />
         </>
@@ -178,13 +180,17 @@ function Totals({
   inflow,
   expenses,
   netLabel,
+  unsigned = false,
   netColor,
   expensesColor,
 }: {
   inLabel: string;
   inflow: number;
   expenses: number;
-  netLabel: string;
+  /** The bottom line's label, which may depend on whether it's up or down. */
+  netLabel: (net: number) => string;
+  /** Show the bottom line without + or − (its label says which way). */
+  unsigned?: boolean;
   netColor?: string;
   /** Key color when total expenses is the line on the chart. */
   expensesColor?: string;
@@ -196,8 +202,8 @@ function Totals({
       <Row color={expensesColor} value={money(expenses)} label="Total expenses" strong />
       <Row
         color={netColor}
-        value={`${net < 0 ? "−" : "+"}${money(Math.abs(net))}`}
-        label={netLabel}
+        value={`${unsigned ? "" : net < 0 ? "−" : "+"}${money(Math.abs(net))}`}
+        label={netLabel(net)}
         strong
       />
     </div>

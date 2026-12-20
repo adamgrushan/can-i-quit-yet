@@ -169,7 +169,7 @@ export function ProjectionChart({ plan, projection, dollars }: Props) {
       color: s.color,
       kind: "rect" as const,
     })),
-    { label: "Difference", color: "var(--ink)", kind: "line" as const },
+    { label: "Savings grow or shrink", color: "var(--ink)", kind: "line" as const },
   ];
   const netPath =
     line<YearRow>()
@@ -292,7 +292,7 @@ export function ProjectionChart({ plan, projection, dollars }: Props) {
       </svg>
 
       <PanelHeader title="Money in vs. money out" legend={flowLegend} />
-      <svg width={width} height={flowSvgH} className="chart-svg" role="img" aria-label="Cash flow each year: income above zero, spending and taxes below, and the difference as a line">
+      <svg width={width} height={flowSvgH} className="chart-svg" role="img" aria-label="Cash flow each year: income above zero, spending and taxes below, and how much savings grow or shrink as a line">
         <GridY scale={yFlow} ticks={5} right={MARGIN.left + plotW} />
         {rows.map((r, i) => (
           <g key={r.year} opacity={dimmed("flow", i) ? 0.55 : 1}>
