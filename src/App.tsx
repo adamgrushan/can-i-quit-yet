@@ -74,6 +74,10 @@ export default function App() {
   // The scenario on screen: the selected one in Scenarios mode, else Baseline.
   const activeId = scenarioMode && plans[scn.selectedId] ? scn.selectedId : baselineId;
   const activePlan = plans[activeId];
+  // The tab's title asks the same question as the header.
+  useEffect(() => {
+    document.title = activePlan.hasSpouse ? "Can We Quit Yet?" : "Can I Quit Yet?";
+  }, [activePlan.hasSpouse]);
   const projection = projections[activeId];
   const activeScenario = scn.scenarios.find((s) => s.id === activeId)!;
   // The whole app answers one question. Yes means the money lasts the whole plan.
@@ -118,6 +122,7 @@ export default function App() {
     <div className={`app${scenarioMode ? " with-scenarios" : ""}`}>
       <Header
         state={revealed ? (canQuit ? "yes" : "no") : "wait"}
+        couple={activePlan.hasSpouse}
         run={runs}
         onCalculate={() => {
           setRevealed(true);

@@ -204,16 +204,6 @@ button {
   white-space: nowrap;
 }
 
-/* The small, tilted "(We)": for one person or two. */
-.we {
-  display: inline-block;
-  font-size: 0.5em;
-  color: var(--wall);
-  text-shadow: 3px 3px 0 var(--ink);
-  transform: rotate(-9deg) translateY(-0.55em);
-  margin-inline: 0.02em;
-}
-
 .qm {
   display: inline-block;
   height: 0.74em;

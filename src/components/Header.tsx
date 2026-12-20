@@ -1,10 +1,17 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { CUT_MS, questionMarkSvg, sceneSvg, type HeaderState } from "../brand/cartoons";
+import { CUT_MS, questionMarkSvg, sceneSvg, type Cast, type HeaderState } from "../brand/cartoons";
 
-const ART_LABEL: Record<HeaderState, string> = {
-  wait: "The couple waits on a couch, walkers parked beside them.",
-  yes: "Confetti falls and the couple dances.",
-  no: "The couple droops at an office desk while the clock ticks.",
+const ART_LABEL: Record<Cast, Record<HeaderState, string>> = {
+  one: {
+    wait: "An older person waits on a couch, a walker parked beside it.",
+    yes: "They cheer, one hand on their walker, as confetti falls.",
+    no: "They slump over their walker at an office desk as the chart drops.",
+  },
+  two: {
+    wait: "The couple waits on a couch, walkers parked beside them.",
+    yes: "The couple cheers, a hand on each walker, as confetti falls.",
+    no: "The couple slumps over their walkers at an office desk as the chart drops.",
+  },
 };
 
 const ANSWER: Record<Exclude<HeaderState, "wait">, string> = { yes: "YES!", no: "NOT YET." };
@@ -13,6 +20,8 @@ const QUESTION_MARK = questionMarkSvg();
 
 interface Props {
   state: HeaderState;
+  /** A spouse is in the plan: "Can We Quit Yet?" and the couple; else "Can I" and one person. */
+  couple: boolean;
   /** Goes up by one on each Calculate, so the cartoon replays. */
   run: number;
   onCalculate: () => void;
@@ -26,8 +35,9 @@ interface Props {
  * the answer. When it gets there, the header's wall changes color and YES!
  * or NOT YET. takes the button's place.
  */
-export function Header({ state, run, onCalculate, actions }: Props) {
-  const art = useMemo(() => ({ __html: sceneSvg(state) }), [state]);
+export function Header({ state, couple, run, onCalculate, actions }: Props) {
+  const cast: Cast = couple ? "two" : "one";
+  const art = useMemo(() => ({ __html: sceneSvg(state, cast) }), [state, cast]);
   const answerRef = useRef<HTMLSpanElement>(null);
   // What the header shows: the waiting room until the cartoon gets to the answer.
   const [shown, setShown] = useState<HeaderState>(state);
@@ -51,16 +61,16 @@ export function Header({ state, run, onCalculate, actions }: Props) {
   return (
     <header className="topbar" data-s={shown}>
       <div
-        key={`${state}-${run}`}
+        key={`${state}-${cast}-${run}`}
         className={state === "wait" ? "cartoon" : "cartoon play"}
         role="img"
-        aria-label={ART_LABEL[state]}
+        aria-label={ART_LABEL[cast][state]}
         dangerouslySetInnerHTML={art}
       />
       <div className="ask">
         <h1 className="balloon">
           <span className="wordmark">
-            Can I <span className="we">(We)</span> Quit Yet
+            Can {couple ? "We" : "I"} Quit Yet
             <span dangerouslySetInnerHTML={{ __html: QUESTION_MARK }} />
             <span className="sr-only">?</span>
           </span>
