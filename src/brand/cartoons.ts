@@ -372,13 +372,14 @@ function noScene() {
     // From the side each is drawn exactly as tall as when they stood up from
     // the couch (measured: him 97.1 px facing front vs 100.8 at 1.15x, so
     // 0.963; her 95.4 vs 94.0, so 1.015), on the waiting room's floor (y 262).
-    // She walks 100 ahead so they and the desk fit. They turn where they took
-    // their walkers (his body at x 40, hers at 400), then walk right.
-    couple(37.3, 262, 1.15, {
-      gap: 100,
+    // She walks 84 ahead (single file), leaving a little space before the
+    // desk. They turn where they took their walkers (his body at x 40, hers
+    // at 400), then walk right.
+    couple(23.7, 262, 1.15, {
+      gap: 84,
       each: [0.963, 1.015],
       cls: ["cz-droop", "cz-droop cz-b"],
-      arrive: [-10.7, 205.4],
+      arrive: [1.7, 233.1],
     })
   );
 }
