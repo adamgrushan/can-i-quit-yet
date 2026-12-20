@@ -51,7 +51,7 @@ export function ProjectionChart({ plan, projection, dollars }: Props) {
   const hasEvents = rows.some((r) => r.eventExpenses > 1);
   const spendingExtras = [hasLoanPayments && "loans", hasEvents && "life events"].filter(Boolean);
   const spendingLabel = spendingExtras.length
-    ? `Everyday spending${spendingExtras.length === 2 ? ", loans" : ""} & ${spendingExtras.at(-1)}`
+    ? `Spending${spendingExtras.length === 2 ? ", loans" : ""} & ${spendingExtras.at(-1)}`
     : null;
   const hasProperty = rows.some((r) => r.balances.property > 1);
 

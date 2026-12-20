@@ -133,10 +133,10 @@ export interface Assumptions {
 export interface Plan {
   hasSpouse: boolean;
   people: Record<PersonId, Person>;
-  /** Everyday spending in the first year, not counting loan payments. */
+  /** Spending in the first year, not counting loan payments. */
   spendingBeforeRetirement: number;
   spendingInRetirement: number;
-  /** How much everyday spending rises each year, nominal %. */
+  /** How much spending rises each year, nominal %. */
   spendingGrowth: number;
   accounts: Account[];
   otherIncome: OtherIncome[];
@@ -175,7 +175,7 @@ export interface YearRow {
   income: IncomeBySource;
   totalIncome: number;
   taxes: TaxBreakdown;
-  /** Everyday spending (not loan payments). */
+  /** Spending (not loan payments). */
   livingExpenses: number;
   loanPayments: number;
   /** Costs of unexpected life events this year. */

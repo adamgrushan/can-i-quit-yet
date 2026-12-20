@@ -33,7 +33,7 @@ export type OutflowKey = "spending" | "taxes";
 
 /** Stack order, from zero downward. */
 export const OUTFLOW_SERIES: SeriesDef<OutflowKey>[] = [
-  { key: "spending", label: "Everyday spending", color: "var(--s-spending)" },
+  { key: "spending", label: "Spending", color: "var(--s-spending)" },
   { key: "taxes", label: "Taxes", color: "var(--s-negative)" },
 ];
 

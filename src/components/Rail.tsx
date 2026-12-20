@@ -73,7 +73,7 @@ export function Rail({ plan, onChange }: RailProps) {
         defaultOpen
       >
         <NumberField
-          label="Everyday spending before retirement"
+          label="Spending before retirement"
           kind="money"
           value={plan.spendingBeforeRetirement}
           onChange={(v) => set("spendingBeforeRetirement", v)}
@@ -81,7 +81,7 @@ export function Rail({ plan, onChange }: RailProps) {
           min={0}
         />
         <NumberField
-          label="Everyday spending in retirement"
+          label="Spending in retirement"
           kind="money"
           value={plan.spendingInRetirement}
           onChange={(v) => set("spendingInRetirement", v)}
@@ -89,7 +89,7 @@ export function Rail({ plan, onChange }: RailProps) {
           min={0}
         />
         <NumberField
-          label="Everyday spending grows per year"
+          label="Spending grows per year"
           kind="percent"
           value={plan.spendingGrowth}
           onChange={(v) => set("spendingGrowth", v)}
