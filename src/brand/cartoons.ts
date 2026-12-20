@@ -378,8 +378,11 @@ const SCENE: Record<HeaderState, () => string> = { wait: waitScene, yes: yesScen
 /** When the transition cuts from the waiting room to the answer's cartoon, in ms. */
 export const CUT_MS: Record<HeaderState, number> = { wait: 0, yes: 2450, no: 2850 };
 
+/** How big the cartoon is drawn, shrunk toward the middle of the floor (y 262). */
+const SIZE = 0.925;
+
 export function sceneSvg(state: HeaderState) {
-  return `<svg viewBox="${CROP.wait}" style="--cut:${CUT_MS[state] / 1000}s" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">${SCENE[state]()}</svg>`;
+  return `<svg viewBox="${CROP.wait}" style="--cut:${CUT_MS[state] / 1000}s" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false"><g transform="translate(220 262) scale(${SIZE}) translate(-220 -262)">${SCENE[state]()}</g></svg>`;
 }
 
 /** The wordmark's question mark, with a tennis ball for the dot. */
