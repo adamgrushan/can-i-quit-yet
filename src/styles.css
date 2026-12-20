@@ -204,6 +204,21 @@ button {
   white-space: nowrap;
 }
 
+/* "Can We Quit at 65 and 73" is longer than "Can I Quit Yet": the question
+   and the answer are a bit smaller, so the buttons beside them still fit on
+   one row. */
+.ask.long {
+  gap: 6px 10px;
+}
+
+.ask.long .wordmark {
+  font-size: clamp(20px, 2.05vw, 31px);
+}
+
+.ask.long .answer {
+  font-size: clamp(24px, 2.6vw, 36px);
+}
+
 .qm {
   display: inline-block;
   height: 0.74em;

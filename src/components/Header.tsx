@@ -20,8 +20,10 @@ const QUESTION_MARK = questionMarkSvg();
 
 interface Props {
   state: HeaderState;
-  /** A spouse is in the plan: "Can We Quit Yet?" and the couple; else "Can I" and one person. */
+  /** A spouse is in the plan: the couple in the cartoon; else one person. */
   couple: boolean;
+  /** The question, without its "?": "Can We Quit at 65 and 73" (see brand/question.ts). */
+  question: string;
   /** Goes up by one on each Calculate, so the cartoon replays. */
   run: number;
   onCalculate: () => void;
@@ -35,7 +37,7 @@ interface Props {
  * the answer. When it gets there, the header's wall changes color and YES!
  * or NOT YET. takes the button's place.
  */
-export function Header({ state, couple, run, onCalculate, actions }: Props) {
+export function Header({ state, couple, question, run, onCalculate, actions }: Props) {
   const cast: Cast = couple ? "two" : "one";
   const art = useMemo(() => ({ __html: sceneSvg(state, cast) }), [state, cast]);
   const answerRef = useRef<HTMLSpanElement>(null);
@@ -67,10 +69,10 @@ export function Header({ state, couple, run, onCalculate, actions }: Props) {
         aria-label={ART_LABEL[cast][state]}
         dangerouslySetInnerHTML={art}
       />
-      <div className="ask">
+      <div className={`ask${question.length > 16 ? " long" : ""}`}>
         <h1 className="balloon">
           <span className="wordmark">
-            Can {couple ? "We" : "I"} Quit Yet
+            {question}
             <span dangerouslySetInnerHTML={{ __html: QUESTION_MARK }} />
             <span className="sr-only">?</span>
           </span>

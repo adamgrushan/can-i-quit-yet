@@ -6,6 +6,7 @@ import { downloadPlan, loadPlan, readPlanFile, savePlan } from "./storage";
 import { Rail } from "./components/Rail";
 import { Summary } from "./components/Summary";
 import { Header } from "./components/Header";
+import { questionText, quitQuestion } from "./brand/question";
 import { DataTable } from "./components/DataTable";
 import { ProjectionChart, type DollarMode } from "./charts/ProjectionChart";
 import { ComparisonChart } from "./charts/ComparisonChart";
@@ -74,10 +75,12 @@ export default function App() {
   // The scenario on screen: the selected one in Scenarios mode, else Baseline.
   const activeId = scenarioMode && plans[scn.selectedId] ? scn.selectedId : baselineId;
   const activePlan = plans[activeId];
-  // The tab's title asks the same question as the header.
+  // The header asks about the retirement ages entered ("Can We Quit at 65 and
+  // 73?"), and the tab's title asks the same.
+  const question = useMemo(() => questionText(quitQuestion(activePlan)), [activePlan]);
   useEffect(() => {
-    document.title = activePlan.hasSpouse ? "Can We Quit Yet?" : "Can I Quit Yet?";
-  }, [activePlan.hasSpouse]);
+    document.title = `${question}?`;
+  }, [question]);
   const projection = projections[activeId];
   const activeScenario = scn.scenarios.find((s) => s.id === activeId)!;
   // The whole app answers one question. Yes means the money lasts the whole plan.
@@ -123,6 +126,7 @@ export default function App() {
       <Header
         state={revealed ? (canQuit ? "yes" : "no") : "wait"}
         couple={activePlan.hasSpouse}
+        question={question}
         run={runs}
         onCalculate={() => {
           setRevealed(true);
