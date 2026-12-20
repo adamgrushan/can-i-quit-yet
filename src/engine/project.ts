@@ -236,7 +236,8 @@ export function project(plan: Plan, startYear = defaultStartYear()): Projection 
       const owner = ownerOf(conv.owner);
       const age = ages[owner];
       if (age === null || age < conv.startAge || age > conv.endAge) continue;
-      let remaining = Math.max(0, conv.annual) * inflationIndex;
+      // Only an explicit false keeps the amount fixed (see RothConversion).
+      let remaining = Math.max(0, conv.annual) * (conv.inflationAdjusted === false ? 1 : inflationIndex);
       for (const acc of accounts) {
         if (acc.type !== "traditional" || acc.owner !== owner || remaining <= 0) continue;
         const take = Math.min(acc.balance, remaining);

@@ -509,6 +509,7 @@ function RothConversionCard({
   onRemove: () => void;
 }) {
   const patch = (p: Partial<RothConversion>) => onChange({ ...item, ...p });
+  const rises = item.inflationAdjusted !== false;
   return (
     <ItemCard title={item.name} onRemove={onRemove}>
       <TextField label="Name" value={item.name} onChange={(name) => patch({ name })} />
@@ -521,12 +522,17 @@ function RothConversionCard({
         value={item.annual}
         onChange={(annual) => patch({ annual })}
         min={0}
-        hint="In today's dollars. Taxed as income the year it's converted, then grows tax-free in the Roth."
+        hint={`${rises ? "In today's dollars." : "The same amount every year."} Taxed as income the year it's converted, then grows tax-free in the Roth.`}
       />
       <div className="row-2">
         <NumberField label="From age" kind="age" value={item.startAge} onChange={(startAge) => patch({ startAge })} />
         <NumberField label="Until age" kind="age" value={item.endAge} onChange={(endAge) => patch({ endAge })} />
       </div>
+      <CheckField
+        label="Rises with inflation"
+        checked={rises}
+        onChange={(inflationAdjusted) => patch({ inflationAdjusted })}
+      />
     </ItemCard>
   );
 }

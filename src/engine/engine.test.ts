@@ -333,6 +333,28 @@ describe("projection", () => {
     expect(after.roth).toBeCloseTo(120_000, 0);
   });
 
+  it("converts a fixed amount, or one that rises with inflation", () => {
+    const plan = simplePlan();
+    plan.assumptions.inflation = 2.5;
+    plan.accounts = [
+      account({ type: "cash", balance: 2_000_000 }),
+      account({ type: "traditional", balance: 1_000_000, stockPct: 0, cashPct: 100 }),
+    ];
+    const converted = (inflationAdjusted: boolean | undefined) => {
+      const conv = rothConversion({ annual: 50_000, startAge: 67, endAge: 69 });
+      if (inflationAdjusted === undefined) delete conv.inflationAdjusted;
+      else conv.inflationAdjusted = inflationAdjusted;
+      plan.rothConversions = [conv];
+      return project(plan, 2026).rows.filter((r) => r.rothConversions > 0).map((r) => r.rothConversions);
+    };
+    // Age 67 is 2027, one year after the plan starts.
+    expect(converted(false)).toEqual([50_000, 50_000, 50_000]);
+    const rising = [50_000 * 1.025, 50_000 * 1.025 ** 2, 50_000 * 1.025 ** 3];
+    converted(true).forEach((v, i) => expect(v).toBeCloseTo(rising[i], 5));
+    // Conversions saved before the setting existed rose with inflation.
+    converted(undefined).forEach((v, i) => expect(v).toBeCloseTo(rising[i], 5));
+  });
+
   it("starts blank with nothing filled in but the market and tax assumptions", () => {
     const blank = blankPlan();
     expect(blank.assumptions).toEqual(examplePlan().assumptions);

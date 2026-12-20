@@ -38,15 +38,18 @@ are that January 1's starting point. Each year, the plan:
 4. Reinvests anything left over in a taxable account.
 5. Grows each account by its stock/bond mix, and each asset and loan by its rate.
 
+Roth conversions move money from a person's pre-tax accounts to their Roth
+after any RMD, and are taxed as income that year. Each one is either a fixed
+amount every year or rises with inflation.
+
 Taxes are estimates: 2026 federal brackets and standard deduction (indexed to
 inflation), Social Security taxation, long-term capital gains, payroll tax, the
 10% early-withdrawal penalty, and a flat state rate. When one spouse passes,
 the survivor keeps the larger Social Security benefit and files as single.
 
 **Limits.** Every year earns the average return (no market swings). It doesn't
-model Roth conversions, Medicare premiums or IRMAA, itemized deductions, the
-temporary 2025–2028 senior deduction, or selling a home. It's a planning aid,
-not financial advice.
+model Medicare premiums or IRMAA, itemized deductions, or the temporary
+2025–2028 senior deduction. It's a planning aid, not financial advice.
 
 ## Developing
 

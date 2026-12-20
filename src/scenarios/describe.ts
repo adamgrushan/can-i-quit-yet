@@ -113,6 +113,7 @@ const CONVERSION_FIELDS: Field<RothConversion> = {
   startAge: (b, a) => `from age ${b} → ${a}`,
   endAge: (b, a) => `until age ${b} → ${a}`,
   owner: (b, a) => `owner ${b} → ${a}`,
+  inflationAdjusted: (_b, a) => (a === false ? "fixed amount" : "rises with inflation"),
 };
 
 const eventSummary = (e: LifeEvent) =>

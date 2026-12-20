@@ -75,10 +75,12 @@ export interface RothConversion {
   name: string;
   /** Whose pre-tax accounts are converted, into their own Roth. */
   owner: PersonId;
-  /** Amount converted each year, in today's dollars. Rises with inflation. */
+  /** Amount converted each year. In today's dollars if inflationAdjusted, otherwise the same dollar amount every year. */
   annual: number;
   startAge: number;
   endAge: number;
+  /** Raise the amount with inflation each year. Missing means yes: conversions saved before this setting rose with inflation. */
+  inflationAdjusted?: boolean;
 }
 
 export interface Asset {

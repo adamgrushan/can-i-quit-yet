@@ -157,6 +157,7 @@ export function rothConversion(fields: Partial<RothConversion> = {}): RothConver
     annual: 50_000,
     startAge: 65,
     endAge: 72,
+    inflationAdjusted: true,
     ...fields,
   };
 }
