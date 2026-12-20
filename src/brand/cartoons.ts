@@ -111,8 +111,9 @@ interface Side {
 }
 
 function him(): Side {
-  const walkers = walker(71, 107, -117, 3, A.walkerFar) + walker(64, 100, -114, 0, A.walker);
-  let s = L("M20,-152 L36,-122 L66,-115", A.hisTop2, 13) + C(68, -115, 6, A.skin);
+  // Walker handles at hip height, as tall as his walker seen from the front.
+  const walkers = walker(71, 107, -84, 3, A.walkerFar) + walker(64, 100, -81, 0, A.walker);
+  let s = L("M20,-152 L34,-116 L64,-87", A.hisTop2, 13) + C(66, -86, 6, A.skin);
   s += L("M-2,-90 L-8,-48 L-12,-14", A.pants, 19) + L("M-22,-5 L-2,-5", A.shoe, 11);
   s += L("M4,-90 L12,-48 L14,-14", A.pants, 19) + L("M6,-5 L28,-5", A.shoe, 11);
   // Sulking moves the torso and head (.cz-hunch); arms and legs stay, so his
@@ -121,24 +122,24 @@ function him(): Side {
   s += S("M-14,-86 C-22,-118 -12,-158 12,-168 C30,-174 42,-160 40,-142 C38,-122 30,-102 20,-86 Z", A.hisTop);
   for (const [x, y] of [[34, -140], [32, -124], [27, -108]]) s += `<circle cx="${x}" cy="${y}" r="2.2" fill="${INK}"/>`;
   s += `<g class="cz-head cz-head-him">${L("M28,-164 L36,-174", A.skin, 11) + hisHead()}</g></g></g>`;
-  return { walkers, person: s + L("M24,-150 L42,-120 L70,-112", A.hisTop, 13) + C(72, -112, 6.5, A.skin) };
+  return { walkers, person: s + L("M24,-150 L38,-112 L68,-82", A.hisTop, 13) + C(70, -81, 6.5, A.skin) };
 }
 
 function her(): Side {
   // Her bag hangs on the walker, so it stays with it.
   const walkers =
-    walker(61, 95, -103, 3, A.walkerFar) +
-    walker(54, 88, -100, 0, A.walker) +
-    L("M69,-90 Q76,-108 83,-90", INK, 2.5) +
-    S("M64,-90 H88 L86,-72 Q86,-68 82,-68 H70 Q66,-68 66,-72 Z", A.bag) +
-    `<circle cx="76" cy="-87" r="2.2" fill="${A.clasp}"/>`;
-  let s = L("M18,-134 L31,-108 L56,-103", A.herTop2, 11) + C(58, -103, 5.5, A.skin2);
+    walker(61, 95, -80, 3, A.walkerFar) +
+    walker(54, 88, -77, 0, A.walker) +
+    L("M69,-67 Q76,-85 83,-67", INK, 2.5) +
+    S("M64,-67 H88 L86,-49 Q86,-45 82,-45 H70 Q66,-45 66,-49 Z", A.bag) +
+    `<circle cx="76" cy="-64" r="2.2" fill="${A.clasp}"/>`;
+  let s = L("M18,-134 L28,-104 L54,-82", A.herTop2, 11) + C(56, -82, 5.5, A.skin2);
   s += L("M-2,-50 L-6,-13", A.skin2, 9) + L("M-15,-4.5 L-1,-4.5", A.shoe, 9) + L("M6,-50 L12,-13", A.skin2, 9) + L("M6,-4.5 L22,-4.5", A.shoe, 9);
   s += S("M-12,-90 L22,-90 L31,-47 Q8,-41 -21,-47 Z", A.dress);
   s += `<g class="cz-hunch cz-hunch-her"><g class="cz-sigh">`;
   s += S("M-13,-86 C-18,-112 -8,-138 12,-146 C26,-151 34,-140 32,-126 C30,-110 26,-98 22,-86 Z", A.herTop);
   s += `<g class="cz-head cz-head-her">${L("M24,-144 L30,-152", A.skin2, 9) + herHead()}</g></g></g>`;
-  return { walkers, person: s + L("M20,-132 L34,-106 L60,-100", A.herTop, 11) + C(62, -100, 5.5, A.skin2) };
+  return { walkers, person: s + L("M20,-132 L30,-100 L58,-77", A.herTop, 11) + C(60, -77, 5.5, A.skin2) };
 }
 
 /**
@@ -151,19 +152,21 @@ function couple(
   x: number,
   y: number,
   sc: number,
-  opt: { cls: [string, string]; arrive?: [number, number]; gap?: number },
+  opt: { cls: [string, string]; arrive?: [number, number]; gap?: number; each?: [number, number] },
 ) {
   const sh = (cx: number) => `<ellipse cx="${cx}" cy="1" rx="62" ry="5" fill="#000" opacity=".18"/>`;
-  const one = (side: Side, shadowX: number, cls: string, dx?: number) => {
-    const inner = `${sh(shadowX)}${side.walkers}<g class="cz-fig ${cls}"><g class="cz-body">${side.person}</g></g>`;
+  const one = (side: Side, shadowX: number, cls: string, dx?: number, f = 1) => {
+    const inner =
+      `<g transform="scale(${f})">${sh(shadowX)}${side.walkers}` +
+      `<g class="cz-fig ${cls}"><g class="cz-body">${side.person}</g></g></g>`;
     return dx === undefined
       ? `<g>${inner}</g>`
       : `<g class="cz-arrive" style="--dx:${dx}px"><g class="cz-turn-in">${inner}</g></g>`;
   };
   return (
     `<g transform="translate(${x} ${y}) scale(${sc})">` +
-    one(him(), 40, opt.cls[0], opt.arrive?.[0]) +
-    `<g transform="translate(${opt.gap ?? 150} 0)">${one(her(), 36, opt.cls[1], opt.arrive?.[1])}</g>` +
+    one(him(), 40, opt.cls[0], opt.arrive?.[0], opt.each?.[0]) +
+    `<g transform="translate(${opt.gap ?? 150} 0)">${one(her(), 36, opt.cls[1], opt.arrive?.[1], opt.each?.[1])}</g>` +
     `</g>`
   );
 }
@@ -366,11 +369,17 @@ function noScene() {
   return (
     `<g transform="${frame}"><g class="cz-office">${office}</g></g>` +
     leaving() +
-    // From the side they're drawn 1.15x, the same height as facing front, on
-    // the waiting room's floor (y 262); she walks 100 ahead so they and the
-    // desk fit. They turn where they took their walkers (his body at x 40,
-    // hers at 400), then walk right to the desk.
-    couple(37.3, 262, 1.15, { gap: 100, cls: ["cz-droop", "cz-droop cz-b"], arrive: [-10.7, 205.4] })
+    // From the side each is drawn exactly as tall as when they stood up from
+    // the couch (measured: him 97.1 px facing front vs 100.8 at 1.15x, so
+    // 0.963; her 95.4 vs 94.0, so 1.015), on the waiting room's floor (y 262).
+    // She walks 100 ahead so they and the desk fit. They turn where they took
+    // their walkers (his body at x 40, hers at 400), then walk right.
+    couple(37.3, 262, 1.15, {
+      gap: 100,
+      each: [0.963, 1.015],
+      cls: ["cz-droop", "cz-droop cz-b"],
+      arrive: [-10.7, 205.4],
+    })
   );
 }
 
