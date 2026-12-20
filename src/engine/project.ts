@@ -107,10 +107,15 @@ export function project(plan: Plan, startYear = defaultStartYear()): Projection 
     Math.max(...ids.map((id) => person(id).birthYear + person(id).lifeExpectancy)),
   );
 
+  // The household is retired once every earner has stopped work: at their
+  // retirement age, or the year after they die if that comes first.
   const earners = ids.filter((id) => person(id).salary > 0);
   const retirementYear = Math.max(
     startYear,
-    ...earners.map((id) => person(id).birthYear + person(id).retireAge),
+    ...earners.map((id) => {
+      const p = person(id);
+      return p.birthYear + Math.min(p.retireAge, p.lifeExpectancy + 1);
+    }),
   );
 
   const milestones = buildMilestones(plan, ids, startYear, endYear);

@@ -400,6 +400,14 @@ describe("projection", () => {
     expect(firstSolo.contributions / firstSolo.inflationIndex).toBeCloseTo(15_000, 0);
   });
 
+  it("counts the household retired once a spouse dies before retiring", () => {
+    const plan = examplePlan();
+    // You retire in 2029. Your spouse would retire at 70 (2037) but dies after 2035.
+    plan.people.p2 = { ...plan.people.p2, retireAge: 70, lifeExpectancy: 68 };
+    const row = project(plan, 2027).rows.find((r) => r.year === 2036)!;
+    expect(row.householdRetired).toBe(true);
+  });
+
   it("lists only what happens in each person's lifetime", () => {
     const plan = examplePlan();
     plan.people.p1.lifeExpectancy = 66; // dies before Social Security at 67 and RMDs at 75
