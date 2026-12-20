@@ -60,12 +60,14 @@ function pct(v: number) {
 }
 
 /**
- * The plan starts on January 1 of next year: balances entered now are treated
- * as next year's starting balances, and the current, partly finished year is
- * skipped.
+ * The plan starts on January 1 of whichever year is nearer: this year through
+ * June 30, next year from July 1. Balances entered now are treated as that
+ * January 1's starting balances.
  */
 export function defaultStartYear(today = new Date()): number {
-  return today.getFullYear() + 1;
+  const year = today.getFullYear();
+  // getMonth() counts from 0, so 6 is July.
+  return today.getMonth() >= 6 ? year + 1 : year;
 }
 
 export function project(plan: Plan, startYear = defaultStartYear()): Projection {

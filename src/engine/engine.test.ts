@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { computeTax, taxableSocialSecurity } from "./tax";
 import { requiredDistribution, rmdStartAge } from "./rmd";
-import { project } from "./project";
+import { defaultStartYear, project } from "./project";
 import { account, asset, blankPlan, examplePlan, lifeEvent, loan, otherIncome, rothConversion } from "./defaults";
 import type { Plan } from "./types";
 
@@ -98,6 +98,14 @@ function simplePlan(): Plan {
 }
 
 describe("projection", () => {
+  it("starts this year through June 30 and next year from July 1", () => {
+    expect(defaultStartYear(new Date(2027, 0, 1))).toBe(2027);
+    expect(defaultStartYear(new Date(2027, 5, 30, 23, 59))).toBe(2027);
+    expect(defaultStartYear(new Date(2027, 6, 1))).toBe(2028);
+    expect(defaultStartYear(new Date(2026, 11, 19))).toBe(2027);
+    expect(defaultStartYear(new Date(2026, 11, 31, 23, 59))).toBe(2027);
+  });
+
   it("runs out of cash exactly when spending exhausts it", () => {
     const result = project(simplePlan(), 2026);
     expect(result.rows[0].income.withdrawals).toBeCloseTo(10_000, 5);

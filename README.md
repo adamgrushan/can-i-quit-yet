@@ -25,8 +25,9 @@ keep a copy or move it to another computer, and **Open file** to load it back.
 
 ## How the projection works
 
-The projection starts on January 1 of next year, using the balances you enter
-as that year's starting point. Each year, the plan:
+The projection starts on January 1 of this year if you open it by June 30, or
+January 1 of next year if you open it from July 1 on. The balances you enter
+are that January 1's starting point. Each year, the plan:
 
 1. Adds up income: salaries (until retirement), Social Security (from the start
    age you choose, rising with inflation), pensions and other income, and RMDs
