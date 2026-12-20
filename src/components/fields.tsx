@@ -136,6 +136,10 @@ export function DateField({
   const id = useId();
   const pad = (n: number, w = 2) => String(n).padStart(w, "0");
   const thisYear = new Date().getFullYear();
+  // What the box holds while it has focus. Typing a year reports 0001, 0019,
+  // 0199, 1995 in turn; showing the saved date instead would put the old year
+  // back after each digit and restart the typing, so the box keeps its own.
+  const [draft, setDraft] = useState<string | null>(null);
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
@@ -144,10 +148,12 @@ export function DateField({
           id={id}
           type="date"
           // A birth year of 0 means not entered yet: an empty date box.
-          value={year > 0 ? `${pad(year, 4)}-${pad(month)}-${pad(day)}` : ""}
+          value={draft ?? (year > 0 ? `${pad(year, 4)}-${pad(month)}-${pad(day)}` : "")}
+          onBlur={() => setDraft(null)}
           onChange={(e) => {
+            setDraft(e.target.value);
             const [y, m, d] = e.target.value.split("-").map(Number);
-            // Ignore half-typed years (the picker reports 0019 while typing 1970).
+            // Save only a whole year, not one still being typed.
             if (y >= 1900 && y <= thisYear && m && d) onChange({ year: y, month: m, day: d });
           }}
         />
