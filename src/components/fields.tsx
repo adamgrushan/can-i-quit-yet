@@ -1,7 +1,6 @@
 import {
   createContext,
   useContext,
-  useEffect,
   useId,
   useState,
   type ComponentType,
@@ -16,8 +15,8 @@ import { parseNumber } from "../format";
  * name and amount. With no provider (desktop) both draw as they always have.
  */
 export interface PhoneParts {
-  Section: ComponentType<{ title: string; summary?: string; children: ReactNode }>;
-  ItemCard: ComponentType<{ title: string; summary?: string; onRemove: () => void; children: ReactNode }>;
+  Section: ComponentType<{ title: string; summary: string; children: ReactNode }>;
+  ItemCard: ComponentType<{ title: string; summary: string; onRemove: () => void; children: ReactNode }>;
 }
 
 export const PhonePartsContext = createContext<PhoneParts | null>(null);
@@ -26,7 +25,7 @@ interface NumberFieldProps {
   label: string;
   value: number;
   onChange: (v: number) => void;
-  kind?: "money" | "percent" | "age" | "year" | "plain";
+  kind?: "money" | "percent" | "year";
   /** Adds a slider under the field for quick what-ifs. */
   slider?: { min: number; max: number; step: number };
   hint?: ReactNode;
@@ -38,7 +37,7 @@ interface NumberFieldProps {
 
 const groupFormat = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
 
-function display(value: number, kind: NumberFieldProps["kind"], blankZero = false) {
+function display(value: number, kind: NumberFieldProps["kind"], blankZero: boolean) {
   if (blankZero && value === 0) return "";
   if (kind === "year") return String(value);
   return groupFormat.format(value);
@@ -52,7 +51,7 @@ export function NumberField({
   label,
   value,
   onChange,
-  kind = "plain",
+  kind,
   slider,
   hint,
   min,
@@ -60,12 +59,8 @@ export function NumberField({
   blankZero = false,
 }: NumberFieldProps) {
   const id = useId();
-  const [text, setText] = useState(display(value, kind, blankZero));
-  const [focused, setFocused] = useState(false);
-
-  useEffect(() => {
-    if (!focused) setText(display(value, kind, blankZero));
-  }, [value, kind, focused, blankZero]);
+  // What's typed, while the box has focus; otherwise the value, formatted.
+  const [draft, setDraft] = useState<string | null>(null);
 
   const clamp = (v: number) => {
     let out = v;
@@ -78,7 +73,7 @@ export function NumberField({
   const suffix = kind === "percent" ? "%" : null;
   const sliderMax = slider ? Math.max(slider.max, value) : 0;
   // How full the slider is, for the phone's own track (desktop ignores it).
-  const fill = slider && sliderMax > slider.min ? ((value - slider.min) / (sliderMax - slider.min)) * 100 : 0;
+  const fill = slider ? ((value - slider.min) / (sliderMax - slider.min)) * 100 : 0;
 
   return (
     <div className="field">
@@ -90,18 +85,14 @@ export function NumberField({
           type="text"
           inputMode="decimal"
           enterKeyHint="done"
-          value={text}
+          value={draft ?? display(value, kind, blankZero)}
           onFocus={(e) => {
-            setFocused(true);
-            setText(blankZero && value === 0 ? "" : String(value));
+            setDraft(blankZero && value === 0 ? "" : String(value));
             requestAnimationFrame(() => e.target.select());
           }}
-          onBlur={() => {
-            setFocused(false);
-            setText(display(value, kind, blankZero));
-          }}
+          onBlur={() => setDraft(null)}
           onChange={(e) => {
-            setText(e.target.value);
+            setDraft(e.target.value);
             onChange(clamp(parseNumber(e.target.value)));
           }}
         />
@@ -116,7 +107,7 @@ export function NumberField({
           max={sliderMax}
           step={slider.step}
           value={value}
-          style={{ "--fill": `${Math.max(0, Math.min(100, fill))}%` } as CSSProperties}
+          style={{ "--fill": `${Math.max(0, fill)}%` } as CSSProperties}
           onChange={(e) => onChange(Number(e.target.value))}
         />
       )}
@@ -237,7 +228,7 @@ export function Section({
   children,
 }: {
   title: string;
-  summary?: string;
+  summary: string;
   defaultOpen?: boolean;
   children: ReactNode;
 }) {
@@ -253,7 +244,7 @@ export function Section({
     <details className="section" open={defaultOpen}>
       <summary>
         <span className="section-title">{title}</span>
-        {summary && <span className="section-summary">{summary}</span>}
+        <span className="section-summary">{summary}</span>
       </summary>
       <div className="section-body">{children}</div>
     </details>
@@ -269,7 +260,7 @@ export function ItemCard({
 }: {
   title: string;
   /** The item's headline amount. Only the phone layout shows it. */
-  summary?: string;
+  summary: string;
   onRemove: () => void;
   children: ReactNode;
 }) {

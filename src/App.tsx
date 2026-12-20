@@ -6,7 +6,7 @@ import { downloadPlan, loadPlan, readPlanFile, savePlan } from "./storage";
 import { Rail } from "./components/Rail";
 import { Summary } from "./components/Summary";
 import { Header } from "./components/Header";
-import { questionText, quitQuestion } from "./brand/question";
+import { quitQuestion } from "./brand/question";
 import { DataTable } from "./components/DataTable";
 import { ProjectionChart, type DollarMode } from "./charts/ProjectionChart";
 import { ComparisonChart } from "./charts/ComparisonChart";
@@ -18,7 +18,7 @@ import { useOverlay } from "./mobile/Sheet";
 import { useIsPhone } from "./mobile/useIsPhone";
 import { applyOverrides, diffPlan } from "./scenarios/overrides";
 import { BASELINE_ID, baselineName, loadScenarios, newScenario, saveScenarios } from "./scenarios/storage";
-import type { ScenarioState } from "./scenarios/types";
+import type { ScenarioOverrides, ScenarioState } from "./scenarios/types";
 
 type View = "chart" | "table";
 type Mode = "off" | "on";
@@ -33,8 +33,6 @@ export default function App() {
   // The answer stays hidden until Calculate is pressed. Any change to the plan
   // hides it again (back to the waiting room); the charts still update live.
   const [revealed, setRevealed] = useState(false);
-  // Counts Calculate presses, so the answer's cartoon replays each time.
-  const [runs, setRuns] = useState(0);
   const fileRef = useRef<HTMLInputElement>(null);
   // Questions and notices show in the header's button row, not as browser
   // pop-ups: some browsers (like the one built into Claude) don't show
@@ -55,7 +53,7 @@ export default function App() {
   // A phone has no Scenarios mode: it always shows and edits Baseline.
   const scenarioMode = mode === "on" && !isPhone;
   // On a phone the Save, Open, Example and Blank buttons live in a menu.
-  const [menuOpen, openMenu, closeMenu] = useOverlay("menu");
+  const [menuOpen, openMenu, closeMenu] = useOverlay();
   // An unanswered "Replace your numbers?" doesn't wait inside a closed menu.
   useEffect(() => {
     if (!menuOpen) setAsking(null);
@@ -82,17 +80,16 @@ export default function App() {
       ),
     [plans, scn.scenarios, scenarioMode],
   );
-  const baselineId = scn.scenarios.find((s) => s.isBaseline)?.id ?? BASELINE_ID;
   // Baseline can be renamed, so text that names it uses its current name.
   const baseName = baselineName(scn.scenarios);
   // The scenario on screen: the selected one in Scenarios mode, else Baseline.
-  const activeId = scenarioMode && plans[scn.selectedId] ? scn.selectedId : baselineId;
+  const activeId = scenarioMode ? scn.selectedId : BASELINE_ID;
   const activePlan = plans[activeId];
   // The header asks about the retirement ages entered ("Can We Quit at 65 and
   // 73?"), and the tab's title asks the same.
-  const question = useMemo(() => questionText(quitQuestion(activePlan)), [activePlan]);
+  const question = quitQuestion(activePlan);
   useEffect(() => {
-    document.title = `${question}?`;
+    document.title = question;
   }, [question]);
   const projection = projections[activeId];
   const activeScenario = scn.scenarios.find((s) => s.id === activeId)!;
@@ -122,12 +119,10 @@ export default function App() {
     }));
   };
 
-  const updateScenarios = (fn: (prev: ScenarioState) => ScenarioState) => setScn(fn);
-  const addScenario = (name: string, overrides = {}) =>
-    updateScenarios((prev) => {
-      const s = newScenario(prev.scenarios, name, overrides);
-      return { ...prev, scenarios: [...prev.scenarios, s], selectedId: s.id };
-    });
+  const addScenario = (name: string, overrides: ScenarioOverrides = {}) => {
+    const s = newScenario(scn.scenarios, name, overrides);
+    setScn({ ...scn, scenarios: [...scn.scenarios, s], selectedId: s.id });
+  };
 
   const replacePlan = (next: Plan, question: string, yes: string) => {
     setNotice(null);
@@ -141,7 +136,6 @@ export default function App() {
       return;
     }
     setRevealed(true);
-    setRuns((n) => n + 1);
   };
 
   const header = (
@@ -149,7 +143,6 @@ export default function App() {
       state={revealed ? (canQuit ? "yes" : "no") : "wait"}
       couple={activePlan.hasSpouse}
       question={question}
-      run={runs}
       onCalculate={calculate}
       menu={isPhone ? { open: menuOpen, onOpen: openMenu, onClose: closeMenu } : undefined}
       actions={
@@ -260,39 +253,37 @@ export default function App() {
             projections={projections}
             revealed={revealed}
             dollars={dollars}
-            onSelect={(id) => updateScenarios((prev) => ({ ...prev, selectedId: id }))}
+            onSelect={(id) => setScn((prev) => ({ ...prev, selectedId: id }))}
             onToggleActive={(id) =>
-              updateScenarios((prev) => ({
+              setScn((prev) => ({
                 ...prev,
                 scenarios: prev.scenarios.map((s) => (s.id === id ? { ...s, active: !s.active } : s)),
               }))
             }
             onRename={(id, name) =>
-              updateScenarios((prev) => ({
+              setScn((prev) => ({
                 ...prev,
                 scenarios: prev.scenarios.map((s) => (s.id === id ? { ...s, name } : s)),
               }))
             }
             onAdd={() => addScenario(`Scenario ${scn.scenarios.length}`)}
             onDuplicate={(id) => {
-              const source = scn.scenarios.find((s) => s.id === id);
-              if (source) addScenario(`${source.name} copy`, source.overrides);
+              const source = scn.scenarios.find((s) => s.id === id)!;
+              addScenario(`${source.name} copy`, source.overrides);
             }}
             onReset={(id) =>
-              updateScenarios((prev) => ({
+              setScn((prev) => ({
                 ...prev,
                 scenarios: prev.scenarios.map((s) => (s.id === id ? { ...s, overrides: {} } : s)),
               }))
             }
-            onDelete={(id) => {
-              const target = scn.scenarios.find((s) => s.id === id);
-              if (!target || target.isBaseline) return;
-              updateScenarios((prev) => ({
+            onDelete={(id) =>
+              setScn((prev) => ({
                 ...prev,
                 scenarios: prev.scenarios.filter((s) => s.id !== id),
-                selectedId: prev.selectedId === id ? baselineId : prev.selectedId,
-              }));
-            }}
+                selectedId: prev.selectedId === id ? BASELINE_ID : prev.selectedId,
+              }))
+            }
           />
         </aside>
       )}
@@ -354,7 +345,7 @@ export default function App() {
             view === "chart" ? (
               <ComparisonChart
                 scenarios={scn.scenarios
-                  .filter((s) => s.active && projections[s.id])
+                  .filter((s) => s.active)
                   .map((s) => ({ id: s.id, name: s.name, colorIndex: s.colorIndex, projection: projections[s.id] }))}
                 selectedId={activeId}
                 baseline={plan}

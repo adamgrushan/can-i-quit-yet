@@ -40,9 +40,8 @@ export function rmdStartAge(birthYear: number): number {
  * here; larger gaps use it too, which slightly overstates their RMDs.
  */
 export function rmdDivisor(age: number, spouseYearsYounger = 0): number {
-  const a = Math.max(72, age);
-  if (spouseYearsYounger > 10 && JOINT_11_YEARS_YOUNGER[a]) return JOINT_11_YEARS_YOUNGER[a];
-  return UNIFORM_LIFETIME[a] ?? 2.0;
+  if (spouseYearsYounger > 10 && JOINT_11_YEARS_YOUNGER[age]) return JOINT_11_YEARS_YOUNGER[age];
+  return UNIFORM_LIFETIME[age] ?? 2.0;
 }
 
 export function requiredDistribution(
@@ -51,6 +50,6 @@ export function requiredDistribution(
   birthYear: number,
   spouseYearsYounger = 0,
 ): number {
-  if (balance <= 0 || age < rmdStartAge(birthYear)) return 0;
-  return Math.min(balance, balance / rmdDivisor(age, spouseYearsYounger));
+  if (age < rmdStartAge(birthYear)) return 0;
+  return balance / rmdDivisor(age, spouseYearsYounger);
 }

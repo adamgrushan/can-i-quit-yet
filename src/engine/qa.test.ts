@@ -148,7 +148,7 @@ describe("5-6. taxes match independent methods and known answers", () => {
     return 0;
   }
   const none: TaxInput = {
-    filing: "mfj", wages: [], taxableWages: 0, socialSecurity: 0, otherOrdinary: 0,
+    filing: "mfj", wages: [], taxableWages: 0, socialSecurity: 0, otherOrdinary: 0, investmentInterest: 0,
     capitalGains: 0, earlyWithdrawals: 0, over65Count: 0, bracketIndex: 1, stateRate: 0,
   };
 

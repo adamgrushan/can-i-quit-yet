@@ -198,13 +198,6 @@ html.overlay-open body {
   font-weight: 800;
 }
 
-.m-card-note {
-  margin: 0;
-  padding: 0 14px 14px;
-  color: var(--ink-2);
-  font-size: 14.5px;
-}
-
 .m-app .notes {
   margin: 0 4px;
   text-align: center;
@@ -349,10 +342,6 @@ html.overlay-open body {
   pointer-events: auto;
 }
 
-.m-chart-card .m-chart:has(.tt-group-label:only-of-type) .tooltip.docked {
-  min-height: 0;
-}
-
 .docked .tt-head strong {
   font-size: 18px;
 }
@@ -404,13 +393,6 @@ html.overlay-open body {
 
 .m-numbers .rail-inner {
   padding: 0;
-}
-
-.m-numbers .editing-note {
-  padding: 8px 14px;
-  border-top: 1px solid var(--border);
-  border-bottom: none;
-  font-size: 13.5px;
 }
 
 .m-row,
@@ -775,10 +757,6 @@ html.overlay-open body {
   position: fixed;
   inset: 0;
   z-index: 60;
-}
-
-.menu-layer[hidden] {
-  display: none;
 }
 
 .menu-shade {

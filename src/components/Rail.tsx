@@ -13,6 +13,7 @@ import type {
   RothConversion,
 } from "../engine/types";
 import { account, asset, lifeEvent, loan, otherIncome, rothConversion } from "../engine/defaults";
+import { activePeople } from "../engine/project";
 import { compact } from "../format";
 import { CheckField, DateField, ItemCard, NumberField, SelectField, Section, TextField } from "./fields";
 
@@ -42,12 +43,11 @@ export function Rail({ plan, onChange }: RailProps) {
 
   /** Under a year field: how old everyone is that year ("Pat turns 75, Sam 72"). */
   const ageHint = (year: number) => {
-    const ids: PersonId[] = plan.hasSpouse ? ["p1", "p2"] : ["p1"];
-    const ages = ids
+    const ages = activePeople(plan)
       .map((id) => ({ id, age: year - plan.people[id].birthYear }))
       .filter(({ id, age }) => age >= 0 && age <= plan.people[id].lifeExpectancy)
       .map(({ id, age }, i) => `${ownerOptions.find((o) => o.value === id)!.label}${i === 0 ? " turns" : ""} ${age}`);
-    return ages.length ? ages.join(", ") : undefined;
+    return ages.join(", ");
   };
 
   const sum = (xs: { balance?: number; value?: number }[]) =>
@@ -270,7 +270,6 @@ function PersonFields({
       <div className="row-2">
         <NumberField
           label="Retire at age"
-          kind="age"
           value={person.retireAge}
           onChange={(retireAge) => onChange({ retireAge })}
           blankZero
@@ -278,7 +277,6 @@ function PersonFields({
         />
         <NumberField
           label="Plan to live to"
-          kind="age"
           value={person.lifeExpectancy}
           onChange={(lifeExpectancy) => onChange({ lifeExpectancy })}
           blankZero
@@ -310,7 +308,6 @@ function PersonFields({
         />
         <NumberField
           label="Start Social Security at"
-          kind="age"
           value={person.ssClaimAge}
           onChange={(ssClaimAge) => onChange({ ssClaimAge })}
           blankZero
@@ -430,8 +427,8 @@ function OtherIncomeCard({
       )}
       <NumberField label="Amount per year" kind="money" value={inc.annual} onChange={(annual) => patch({ annual })} min={0} />
       <div className="row-2">
-        <NumberField label="From age" kind="age" value={inc.startAge} onChange={(startAge) => patch({ startAge })} />
-        <NumberField label="Until age" kind="age" value={inc.endAge} onChange={(endAge) => patch({ endAge })} />
+        <NumberField label="From age" value={inc.startAge} onChange={(startAge) => patch({ startAge })} />
+        <NumberField label="Until age" value={inc.endAge} onChange={(endAge) => patch({ endAge })} />
       </div>
       <CheckField
         label="Rises with inflation"
@@ -455,7 +452,7 @@ function LifeEventCard({
   onRemove,
 }: {
   item: LifeEvent;
-  ageHint: (year: number) => string | undefined;
+  ageHint: (year: number) => string;
   onChange: (e: LifeEvent) => void;
   onRemove: () => void;
 }) {
@@ -484,7 +481,6 @@ function LifeEventCard({
         {ongoing && (
           <NumberField
             label="For how many years"
-            kind="plain"
             value={item.years}
             onChange={(years) => patch({ years })}
             min={1}
@@ -525,8 +521,8 @@ function RothConversionCard({
         hint={`${rises ? "In today's dollars." : "The same amount every year."} Taxed as income the year it's converted, then grows tax-free in the Roth.`}
       />
       <div className="row-2">
-        <NumberField label="From age" kind="age" value={item.startAge} onChange={(startAge) => patch({ startAge })} />
-        <NumberField label="Until age" kind="age" value={item.endAge} onChange={(endAge) => patch({ endAge })} />
+        <NumberField label="From age" value={item.startAge} onChange={(startAge) => patch({ startAge })} />
+        <NumberField label="Until age" value={item.endAge} onChange={(endAge) => patch({ endAge })} />
       </div>
       <CheckField
         label="Rises with inflation"
@@ -545,7 +541,7 @@ function AssetCard({
   onRemove,
 }: {
   item: Asset;
-  ageHint: (year: number) => string | undefined;
+  ageHint: (year: number) => string;
   defaultSellYear: number;
   onChange: (a: Asset) => void;
   onRemove: () => void;
@@ -633,7 +629,7 @@ function AssumptionFields({
 }: {
   value: Assumptions;
   onChange: (a: Assumptions) => void;
-  ageHint: (year: number) => string | undefined;
+  ageHint: (year: number) => string;
 }) {
   const patch = (p: Partial<Assumptions>) => onChange({ ...value, ...p });
   return (

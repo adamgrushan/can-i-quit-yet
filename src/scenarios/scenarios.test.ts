@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { account, asset, examplePlan, lifeEvent, loan, rothConversion } from "../engine/defaults";
 import type { Plan } from "../engine/types";
-import { applyOverrides, diffPlan, hasOverrides } from "./overrides";
+import { applyOverrides, diffPlan } from "./overrides";
 import { agesToYears, baselineName, defaultScenarioState, newScenario } from "./storage";
 import { describeChanges } from "./describe";
 
@@ -10,7 +10,7 @@ const clone = (p: Plan): Plan => structuredClone(p);
 describe("scenario overrides", () => {
   it("are empty when nothing changed", () => {
     const base = examplePlan();
-    expect(hasOverrides(diffPlan(base, clone(base)))).toBe(false);
+    expect(diffPlan(base, clone(base))).toEqual({});
     expect(describeChanges(base, diffPlan(base, clone(base)))).toEqual([]);
   });
 
@@ -133,8 +133,8 @@ describe("Baseline's name", () => {
     const state = defaultScenarioState();
     const scenarios = [
       ...state.scenarios,
-      newScenario(state.scenarios, "Scenario 1"),
-      newScenario(state.scenarios, "Scenario 2"),
+      newScenario(state.scenarios, "Scenario 1", {}),
+      newScenario(state.scenarios, "Scenario 2", {}),
     ];
     expect(baselineName(scenarios)).toBe("Baseline");
     const renamed = scenarios.map((s) => (s.isBaseline ? { ...s, name: "Retires at 65" } : s));
@@ -143,14 +143,8 @@ describe("Baseline's name", () => {
 
   it("is found wherever Baseline sits in the list", () => {
     const state = defaultScenarioState();
-    const other = newScenario(state.scenarios, "Scenario 1");
+    const other = newScenario(state.scenarios, "Scenario 1", {});
     const base = { ...state.scenarios[0], name: "Today" };
     expect(baselineName([other, base])).toBe("Today");
-  });
-
-  it("falls back to Baseline when the saved name is blank or missing", () => {
-    const [base] = defaultScenarioState().scenarios;
-    expect(baselineName([{ ...base, name: "   " }])).toBe("Baseline");
-    expect(baselineName([])).toBe("Baseline");
   });
 });

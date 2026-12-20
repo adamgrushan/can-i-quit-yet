@@ -37,8 +37,6 @@ export function Tooltip({
   const [height, setHeight] = useState(0);
   useLayoutEffect(() => setHeight(ref.current?.offsetHeight ?? 0), [row, panel]);
   const adj = (v: number) => (dollars === "today" ? v / row.inflationIndex : v);
-  const income = row.income;
-  const totalIncome = INCOME_SERIES.reduce((s, k) => s + income[k.key], 0);
 
   const flip = left + 16 + WIDTH > containerWidth;
   const x = flip ? left - 16 - WIDTH : left + 16;
@@ -61,7 +59,6 @@ export function Tooltip({
   const flow = cashFlow(row);
   /** Money that funds the year: salary, Social Security, pensions and RMDs (not withdrawals). */
   const funding = row.income.salary + row.income.socialSecurity + row.income.other + row.income.rmd;
-  const expenses = row.spending + row.taxes.total;
 
   return (
     <div
@@ -88,10 +85,10 @@ export function Tooltip({
       {panel === "income" && (
         <>
           <div className="tt-group-label">Income</div>
-          {INCOME_SERIES.filter((s) => income[s.key] > 1).map((s) => (
-            <Row key={s.key} color={s.color} value={money(adj(income[s.key]))} label={s.label} />
+          {INCOME_SERIES.filter((s) => row.income[s.key] > 1).map((s) => (
+            <Row key={s.key} color={s.color} value={money(adj(row.income[s.key]))} label={s.label} />
           ))}
-          {totalIncome <= 1 && <Row value={money(0)} label="No income" />}
+          {row.totalIncome <= 1 && <Row value={money(0)} label="No income" />}
           <Expenses row={row} adj={adj} />
           {row.shortfall > 0 && (
             <Row value={money(adj(row.shortfall))} label="⚠ Not covered (shortfall)" critical />
@@ -99,7 +96,7 @@ export function Tooltip({
           <Totals
             inLabel="All money in"
             inflow={adj(funding)}
-            expenses={adj(expenses)}
+            expenses={adj(flow.outflow)}
             expensesColor="var(--ink)"
             netLabel={() => "Left over (back into savings)"}
           />
@@ -224,17 +221,14 @@ function Row({
   label,
   strong,
   critical,
-  subtotal,
 }: {
   color?: string;
   value: string;
   label: string;
   strong?: boolean;
   critical?: boolean;
-  /** Draws a hairline above: this row sums the rows before it. */
-  subtotal?: boolean;
 }) {
-  const cls = ["tt-row", strong && "strong", critical && "critical", subtotal && "subtotal"];
+  const cls = ["tt-row", strong && "strong", critical && "critical"];
   return (
     <div className={cls.filter(Boolean).join(" ")}>
       <span className="tt-key" style={{ background: color ?? "transparent" }} />

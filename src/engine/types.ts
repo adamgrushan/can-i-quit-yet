@@ -208,7 +208,7 @@ export interface YearRow {
 export interface Milestone {
   year: number;
   label: string;
-  kind: "retire" | "ss" | "rmd" | "depleted" | "death" | "sale";
+  kind: "retire" | "ss" | "rmd" | "depleted" | "sale";
 }
 
 export interface Projection {

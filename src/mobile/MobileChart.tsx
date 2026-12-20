@@ -5,7 +5,6 @@
 // the page under the chart, never under a finger.
 
 import {
-  useMemo,
   useRef,
   useState,
   type KeyboardEvent,
@@ -14,10 +13,17 @@ import {
 } from "react";
 import { scaleBand, scaleLinear, type ScaleLinear } from "d3-scale";
 import { area, line } from "d3-shape";
-import type { IncomeBySource, Plan, Projection, YearRow } from "../engine/types";
+import type { Plan, Projection, YearRow } from "../engine/types";
 import { compact } from "../format";
 import { INCOME_SERIES, INFLOW_SERIES, OUTFLOW_SERIES, WORTH_SERIES, cashFlow } from "../charts/series";
-import { StackedBar, primaryAge, useWidth, type DollarMode, type Panel } from "../charts/ProjectionChart";
+import {
+  PanelHeader,
+  StackedBar,
+  primaryAge,
+  useWidth,
+  type DollarMode,
+  type Panel,
+} from "../charts/ProjectionChart";
 import { Tooltip } from "../charts/Tooltip";
 
 const LANE = 26; // the picked year's label rides above the plot
@@ -48,15 +54,11 @@ export function MobileChart({ plan, projection, dollars, panel }: Props) {
   const rows = projection.rows;
   const adj = (row: YearRow, v: number) => (dollars === "today" ? v / row.inflationIndex : v);
 
-  const x = useMemo(
-    () =>
-      scaleBand<number>()
-        .domain(rows.map((r) => r.year))
-        .range([PAD, Math.max(PAD + 1, width - PAD)])
-        .paddingInner(0.3)
-        .paddingOuter(0.15),
-    [rows, width],
-  );
+  const x = scaleBand<number>()
+    .domain(rows.map((r) => r.year))
+    .range([PAD, Math.max(PAD + 1, width - PAD)])
+    .paddingInner(0.3)
+    .paddingOuter(0.15);
   const scrub = useScrub(rows.length, wrapRef, (px) =>
     Math.floor((px - PAD - x.step() * x.paddingOuter()) / x.step()),
   );
@@ -70,12 +72,11 @@ export function MobileChart({ plan, projection, dollars, panel }: Props) {
   const index = Math.min(rows.length - 1, scrub.picked ?? Math.max(0, retireAt));
   const row = rows[index];
   const barW = Math.min(BAR_MAX, x.bandwidth());
-  const cx = (year: number) => (x(year) ?? 0) + x.bandwidth() / 2;
+  const cx = (year: number) => x(year)! + x.bandwidth() / 2;
   const range: [number, number] = [BOTTOM, TOP];
 
-  const incomeOf = (r: YearRow): IncomeBySource => r.income;
   const expenses = (r: YearRow) => adj(r, r.spending + r.taxes.total);
-  const presentIncome = INCOME_SERIES.filter((s) => rows.some((r) => incomeOf(r)[s.key] > 1));
+  const presentIncome = INCOME_SERIES.filter((s) => rows.some((r) => r.income[s.key] > 1));
   const presentInflows = INFLOW_SERIES.filter((s) => rows.some((r) => r.income[s.key] > 1));
   const hasDebt = rows.some((r) => r.balances.debt > 1);
   const hasProperty = rows.some((r) => r.balances.property > 1);
@@ -86,12 +87,7 @@ export function MobileChart({ plan, projection, dollars, panel }: Props) {
   // The same scales as the desktop charts (see ProjectionChart), in less room.
   let y: ScaleLinear<number, number>;
   if (panel === "income") {
-    const top = Math.max(
-      1,
-      ...rows.map((r) =>
-        Math.max(adj(r, INCOME_SERIES.reduce((s, k) => s + incomeOf(r)[k.key], 0)), expenses(r)),
-      ),
-    );
+    const top = Math.max(1, ...rows.map((r) => Math.max(adj(r, r.totalIncome), expenses(r))));
     y = scaleLinear().domain([0, top * 1.05]).range(range).nice(4);
   } else if (panel === "worth") {
     const top = Math.max(1, ...rows.map((r) => adj(r, r.balances.investments + r.balances.property)));
@@ -127,7 +123,7 @@ export function MobileChart({ plan, projection, dollars, panel }: Props) {
   if (projection.depletionYear !== null) {
     markers.push({ year: projection.depletionYear, label: `Runs out ${projection.depletionYear}`, critical: true });
   }
-  const markerX = (year: number) => (x(year) ?? 0) - (x.step() * x.paddingInner()) / 2;
+  const markerX = (year: number) => x(year)! - (x.step() * x.paddingInner()) / 2;
   const ageOf = (year: number) => {
     const r = rows.find((q) => q.year === year);
     return r ? primaryAge(r) : "";
@@ -137,7 +133,7 @@ export function MobileChart({ plan, projection, dollars, panel }: Props) {
   const spendingLabel = spendingExtras.length
     ? `Spending${spendingExtras.length === 2 ? ", loans" : ""} & ${spendingExtras.at(-1)}`
     : null;
-  const legend: Key[] =
+  const legend =
     panel === "income"
       ? [
           ...presentIncome.map((s) => ({ label: s.label, color: s.color, kind: "rect" as const })),
@@ -171,9 +167,9 @@ export function MobileChart({ plan, projection, dollars, panel }: Props) {
       aria-label={`${TITLES[panel]} chart. Drag across it, or use the left and right arrow keys, to pick a year.`}
       onKeyDown={scrub.onKeyDown(index)}
     >
-      <ChartHead title={TITLES[panel]} legend={legend} />
+      <PanelHeader title={TITLES[panel]} legend={legend} />
       <svg width={width} height={SVG_H} className="chart-svg" role="img" aria-label={TITLES[panel]}>
-        <GridLines y={y} ticks={4} width={width} />
+        <GridLines y={y} width={width} />
 
         {panel === "income" && (
           <>
@@ -184,7 +180,7 @@ export function MobileChart({ plan, projection, dollars, panel }: Props) {
                 left={cx(r.year) - barW / 2}
                 width={barW}
                 direction="up"
-                segments={presentIncome.map((s) => ({ key: s.key, color: s.color, value: adj(r, incomeOf(r)[s.key]) }))}
+                segments={presentIncome.map((s) => ({ key: s.key, color: s.color, value: adj(r, r.income[s.key]) }))}
               />
             ))}
             <line x1={0} x2={width} y1={y(0)} y2={y(0)} className="baseline" />
@@ -238,7 +234,7 @@ export function MobileChart({ plan, projection, dollars, panel }: Props) {
           </>
         )}
 
-        <GridLabels y={y} ticks={4} />
+        <GridLabels y={y} />
         {markers.map((m) => (
           <line
             key={m.label}
@@ -277,42 +273,18 @@ export function MobileChart({ plan, projection, dollars, panel }: Props) {
 
 // ---- Shared pieces ----------------------------------------------------------
 
-interface Key {
-  label: string;
-  color: string;
-  kind: "rect" | "line";
-}
-
 interface Mark {
   year: number;
   label: string;
   critical: boolean;
 }
 
-function ChartHead({ title, legend }: { title: string; legend: Key[] }) {
-  return (
-    <div className="panel-head">
-      <h3>{title}</h3>
-      <ul className="legend">
-        {legend.map((l) => (
-          <li key={l.label}>
-            <span className={`key key-${l.kind}`} style={{ background: l.color }} />
-            {l.label}
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-const gridTicks = (y: ScaleLinear<number, number>, ticks: number) =>
-  y.ticks(ticks).filter((t) => t >= y.domain()[0]);
-
 /** Gridlines across the whole card, drawn under the bars and lines. */
-function GridLines({ y, ticks, width }: { y: ScaleLinear<number, number>; ticks: number; width: number }) {
+function GridLines({ y, width }: { y: ScaleLinear<number, number>; width: number }) {
   return (
     <g>
-      {gridTicks(y, ticks)
+      {y
+        .ticks(4)
         .filter((t) => t !== 0)
         .map((t) => (
           <line key={t} x1={0} x2={width} y1={y(t)} y2={y(t)} className="grid" />
@@ -325,10 +297,10 @@ function GridLines({ y, ticks, width }: { y: ScaleLinear<number, number>; ticks:
  * Each gridline's amount, inside the plot and just above its line, drawn over
  * the bars (with a white edge) so the first years can't hide it.
  */
-function GridLabels({ y, ticks }: { y: ScaleLinear<number, number>; ticks: number }) {
+function GridLabels({ y }: { y: ScaleLinear<number, number> }) {
   return (
     <g>
-      {gridTicks(y, ticks).map((t) => (
+      {y.ticks(4).map((t) => (
         <text key={t} x={PAD} y={y(t) - 5} className="tick m-tick">
           {compact(t)}
         </text>
@@ -338,7 +310,7 @@ function GridLabels({ y, ticks }: { y: ScaleLinear<number, number>; ticks: numbe
 }
 
 /** The picked year: a line with its year on top and a grip to drag at the bottom. */
-function Cursor({ x, dotY, label, width }: { x: number; dotY?: number; label: string; width: number }) {
+function Cursor({ x, dotY, label, width }: { x: number; dotY: number; label: string; width: number }) {
   const pillW = 46;
   const pillX = Math.max(1, Math.min(width - pillW - 1, x - pillW / 2));
   return (
@@ -348,7 +320,7 @@ function Cursor({ x, dotY, label, width }: { x: number; dotY?: number; label: st
       <text x={pillX + pillW / 2} y={12} dy="0.35em" textAnchor="middle" className="m-pill-text">
         {label}
       </text>
-      {dotY !== undefined && <circle cx={x} cy={dotY} r={4.5} className="end-dot" style={{ fill: "var(--ink)" }} />}
+      <circle cx={x} cy={dotY} r={4.5} className="end-dot" style={{ fill: "var(--ink)" }} />
       <g transform={`translate(${Math.max(16, Math.min(width - 16, x))},${BOTTOM - 9})`}>
         <rect x={-15} y={-8} width={30} height={16} rx={8} className="m-grip" />
         <path d="M-4,-3.5 L-7.5,0 L-4,3.5 M4,-3.5 L7.5,0 L4,3.5" className="m-grip-arrows" />

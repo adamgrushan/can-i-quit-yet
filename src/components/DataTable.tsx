@@ -9,18 +9,21 @@ interface Props {
   dollars: DollarMode;
 }
 
+interface Column {
+  label: string;
+  value: (r: YearRow) => number;
+}
+
 /** The same numbers as the chart, year by year. */
 export function DataTable({ plan, projection, dollars }: Props) {
   const adj = (r: YearRow, v: number) => (dollars === "today" ? v / r.inflationIndex : v);
-  const income = (r: YearRow) => r.income;
   const has = (v: (r: YearRow) => number) => projection.rows.some((r) => v(r) > 1);
-  type Column = { label: string; value: (r: YearRow) => number };
   const allColumns: Column[] = [
-    { label: "Salary", value: (r) => income(r).salary },
-    { label: "Social Security", value: (r) => income(r).socialSecurity },
-    { label: "Pension & other", value: (r) => income(r).other },
-    { label: "RMDs", value: (r) => income(r).rmd },
-    { label: "Withdrawals", value: (r) => income(r).withdrawals },
+    { label: "Salary", value: (r) => r.income.salary },
+    { label: "Social Security", value: (r) => r.income.socialSecurity },
+    { label: "Pension & other", value: (r) => r.income.other },
+    { label: "RMDs", value: (r) => r.income.rmd },
+    { label: "Withdrawals", value: (r) => r.income.withdrawals },
     { label: "Taxes", value: (r) => r.taxes.total },
     { label: "Roth conversions", value: (r) => r.rothConversions },
     { label: "Spending", value: (r) => r.spending },

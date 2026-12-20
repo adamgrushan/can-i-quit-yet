@@ -18,7 +18,7 @@ import { createPortal } from "react-dom";
  * An open/closed switch that also puts a step in the browser's history while
  * open, so Back closes the overlay instead of leaving the page.
  */
-export function useOverlay(key: string): [open: boolean, show: () => void, hide: () => void] {
+export function useOverlay(): [open: boolean, show: () => void, hide: () => void] {
   const [open, setOpen] = useState(false);
   // True between asking the browser to go back and it happening, so a
   // double-tap on Done can't go back twice (and leave the page).
@@ -37,7 +37,7 @@ export function useOverlay(key: string): [open: boolean, show: () => void, hide:
   const show = () => {
     closing.current = false;
     try {
-      window.history.pushState({ overlay: key }, "");
+      window.history.pushState({ overlay: true }, "");
     } catch {
       // No history to push to (some embedded browsers): Back just won't close it.
     }
@@ -45,7 +45,7 @@ export function useOverlay(key: string): [open: boolean, show: () => void, hide:
   };
   const hide = () => {
     if (closing.current) return;
-    if (window.history.state?.overlay === key) {
+    if (window.history.state?.overlay) {
       closing.current = true;
       window.history.back();
     } else {
@@ -105,10 +105,7 @@ export function Sheet({ title, onClose, peek, children }: SheetProps) {
       aria-labelledby={titleId}
       tabIndex={-1}
       onKeyDown={(e) => {
-        if (e.key === "Escape") {
-          e.stopPropagation();
-          onClose();
-        }
+        if (e.key === "Escape") onClose();
         // "Done" on the phone's keyboard puts the keyboard away.
         const el = e.target;
         if (e.key === "Enter" && el instanceof HTMLInputElement && el.type !== "checkbox") el.blur();
@@ -127,7 +124,7 @@ export function Sheet({ title, onClose, peek, children }: SheetProps) {
         {peek}
       </div>
       <div className="sheet-body">
-        <SheetSettled.Provider value={settled}>{children}</SheetSettled.Provider>
+        <SheetSettled value={settled}>{children}</SheetSettled>
       </div>
     </div>,
     document.body,
@@ -161,10 +158,7 @@ export function MenuSheet({ open, title, onClose, children }: MenuSheetProps) {
         aria-labelledby={titleId}
         tabIndex={-1}
         onKeyDown={(e) => {
-          if (e.key === "Escape") {
-            e.stopPropagation();
-            onClose();
-          }
+          if (e.key === "Escape") onClose();
         }}
       >
         <div className="menu-head">

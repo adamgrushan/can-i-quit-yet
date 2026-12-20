@@ -6,5 +6,4 @@ import { viteSingleFile } from "vite-plugin-singlefile";
 // so the app can be opened by double-clicking the file (no server needed).
 export default defineConfig({
   plugins: [react(), viteSingleFile()],
-  build: { outDir: "dist", emptyOutDir: true },
 });

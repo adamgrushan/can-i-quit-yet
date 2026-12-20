@@ -1,6 +1,5 @@
 import {
   useEffect,
-  useMemo,
   useRef,
   useState,
   type KeyboardEvent,
@@ -9,7 +8,7 @@ import {
 } from "react";
 import { scaleBand, scaleLinear } from "d3-scale";
 import { area, line } from "d3-shape";
-import type { IncomeBySource, Plan, Projection, YearRow } from "../engine/types";
+import type { Plan, Projection, YearRow } from "../engine/types";
 import { compact } from "../format";
 import { INCOME_SERIES, INFLOW_SERIES, OUTFLOW_SERIES, WORTH_SERIES, cashFlow } from "./series";
 import { Tooltip } from "./Tooltip";
@@ -40,12 +39,10 @@ export function ProjectionChart({ plan, projection, dollars }: Props) {
 
   const rows = projection.rows;
   const adj = (row: YearRow, v: number) => (dollars === "today" ? v / row.inflationIndex : v);
-  const incomeOf = (row: YearRow): IncomeBySource => row.income;
   // Bars are income before tax; the line is total expenses, taxes included.
   const lineValue = (row: YearRow) => row.spending + row.taxes.total;
-  const lineLabel = "Total expenses";
 
-  const presentIncome = INCOME_SERIES.filter((s) => rows.some((r) => incomeOf(r)[s.key] > 1));
+  const presentIncome = INCOME_SERIES.filter((s) => rows.some((r) => r.income[s.key] > 1));
   const hasDebt = rows.some((r) => r.balances.debt > 1);
   const hasLoanPayments = rows.some((r) => r.loanPayments > 1);
   const hasEvents = rows.some((r) => r.eventExpenses > 1);
@@ -55,28 +52,19 @@ export function ProjectionChart({ plan, projection, dollars }: Props) {
     : null;
   const hasProperty = rows.some((r) => r.balances.property > 1);
 
-  const plotW = Math.max(200, width - MARGIN.left - MARGIN.right);
-  const x = useMemo(
-    () =>
-      scaleBand<number>()
-        .domain(rows.map((r) => r.year))
-        .range([MARGIN.left, MARGIN.left + plotW])
-        .paddingInner(0.3)
-        .paddingOuter(0.15),
-    [rows, plotW],
-  );
+  const plotW = width - MARGIN.left - MARGIN.right;
+  const x = scaleBand<number>()
+    .domain(rows.map((r) => r.year))
+    .range([MARGIN.left, MARGIN.left + plotW])
+    .paddingInner(0.3)
+    .paddingOuter(0.15);
   const barW = Math.min(BAR_MAX, x.bandwidth());
-  const cx = (year: number) => (x(year) ?? 0) + x.bandwidth() / 2;
+  const cx = (year: number) => x(year)! + x.bandwidth() / 2;
 
   // ---- Income panel scale ------------------------------------------------
   const incomeTop = Math.max(
     1,
-    ...rows.map((r) =>
-      Math.max(
-        adj(r, INCOME_SERIES.reduce((s, k) => s + incomeOf(r)[k.key], 0)),
-        adj(r, lineValue(r)),
-      ),
-    ),
+    ...rows.map((r) => Math.max(adj(r, r.totalIncome), adj(r, lineValue(r)))),
   );
   // Taxes are part of the Total expenses line, so they aren't drawn as bars here.
   const yIncome = scaleLinear()
@@ -108,7 +96,7 @@ export function ProjectionChart({ plan, projection, dollars }: Props) {
   // ---- Milestones (only the two that change the story) --------------------
   const retireYear = rows.find((r) => r.householdRetired)?.year ?? null;
   const markers: { year: number; label: string; critical: boolean }[] = [];
-  if (retireYear !== null && retireYear > rows[0]?.year) {
+  if (retireYear !== null && retireYear > rows[0].year) {
     markers.push({ year: retireYear, label: plan.hasSpouse ? "Both retired" : "Retired", critical: false });
   }
   if (projection.depletionYear !== null) {
@@ -119,7 +107,7 @@ export function ProjectionChart({ plan, projection, dollars }: Props) {
       critical: true,
     });
   }
-  const markerX = (year: number) => (x(year) ?? 0) - (x.step() * x.paddingInner()) / 2;
+  const markerX = (year: number) => x(year)! - (x.step() * x.paddingInner()) / 2;
 
   // ---- Hover ---------------------------------------------------------------
   const indexAt = (px: number) => {
@@ -152,7 +140,7 @@ export function ProjectionChart({ plan, projection, dollars }: Props) {
 
   const incomeLegend = [
     ...presentIncome.map((s) => ({ label: s.label, color: s.color, kind: "rect" as const })),
-    { label: lineLabel, color: "var(--ink)", kind: "line" as const },
+    { label: "Total expenses", color: "var(--ink)", kind: "line" as const },
   ];
   const worthLegend = [
     { label: WORTH_SERIES[0].label, color: WORTH_SERIES[0].color, kind: "rect" as const },
@@ -215,7 +203,7 @@ export function ProjectionChart({ plan, projection, dollars }: Props) {
         title="Income and spending each year"
         legend={incomeLegend}
       />
-      <svg width={width} height={fullH} className="chart-svg" role="img" aria-label={`Income by source, stacked by year, with ${lineLabel.toLowerCase()} as a line`}>
+      <svg width={width} height={fullH} className="chart-svg" role="img" aria-label="Income by source, stacked by year, with total expenses as a line">
         <GridY scale={yIncome} ticks={5} right={MARGIN.left + plotW} />
         {rows.map((r, i) => (
           <g key={r.year} opacity={dimmed("income", i) ? 0.55 : 1}>
@@ -224,18 +212,18 @@ export function ProjectionChart({ plan, projection, dollars }: Props) {
               left={cx(r.year) - barW / 2}
               width={barW}
               direction="up"
-              segments={presentIncome.map((s) => ({ key: s.key, color: s.color, value: adj(r, incomeOf(r)[s.key]) }))}
+              segments={presentIncome.map((s) => ({ key: s.key, color: s.color, value: adj(r, r.income[s.key]) }))}
             />
           </g>
         ))}
         <line x1={MARGIN.left} x2={MARGIN.left + plotW} y1={yIncome(0)} y2={yIncome(0)} className="baseline" />
-        {/* Total expenses (or spending, after tax) line */}
+        {/* Total expenses line */}
         <path d={spendingPath} className="series-line" style={{ stroke: "var(--ink)" }} />
         <circle cx={cx(last.year)} cy={yIncome(adj(last, lineValue(last)))} r={4} className="end-dot" style={{ fill: "var(--ink)" }} />
         <text x={cx(last.year) + 10} y={yIncome(adj(last, lineValue(last)))} dy="0.35em" className="end-label">
-          {lineLabel}
+          Total expenses
         </text>
-        <Markers markers={markers} x={markerX} top={LANE} bottom={LANE + INCOME_H} labelled />
+        <Markers markers={markers} x={markerX} bottom={LANE + INCOME_H} labelled />
         {hovered && hover?.panel === "income" && (
           <line x1={cx(hovered.year)} x2={cx(hovered.year)} y1={LANE} y2={LANE + INCOME_H} className="crosshair" />
         )}
@@ -273,7 +261,7 @@ export function ProjectionChart({ plan, projection, dollars }: Props) {
         <text x={cx(last.year) + 10} y={yWorth(nw(last))} dy="0.35em" className="end-label strong">
           {compact(nw(last))}
         </text>
-        <Markers markers={markers} x={markerX} top={8} bottom={WORTH_H} />
+        <Markers markers={markers} x={markerX} bottom={WORTH_H} />
         {hovered && hover?.panel === "worth" && (
           <>
             <line x1={cx(hovered.year)} x2={cx(hovered.year)} y1={8} y2={WORTH_H} className="crosshair" />
@@ -318,7 +306,7 @@ export function ProjectionChart({ plan, projection, dollars }: Props) {
         <text x={cx(last.year) + 10} y={yFlow(adj(last, flows[rows.length - 1].net))} dy="0.35em" className="end-label strong">
           {compact(adj(last, flows[rows.length - 1].net))}
         </text>
-        <Markers markers={markers} x={markerX} top={8} bottom={FLOW_H} />
+        <Markers markers={markers} x={markerX} bottom={FLOW_H} />
         {hovered && hover?.panel === "flow" && (
           <>
             <line x1={cx(hovered.year)} x2={cx(hovered.year)} y1={8} y2={FLOW_H} className="crosshair" />
@@ -371,7 +359,7 @@ export function primaryAge(r: YearRow): string {
   return String(r.ages.p1 ?? r.ages.p2 ?? "");
 }
 
-function PanelHeader({
+export function PanelHeader({
   title,
   legend,
 }: {
@@ -404,7 +392,7 @@ function GridY({
 }) {
   return (
     <g>
-      {scale.ticks(ticks).filter((t) => t >= scale.domain()[0]).map((t) => (
+      {scale.ticks(ticks).map((t) => (
         <g key={t}>
           {t !== 0 && <line x1={MARGIN.left} x2={right} y1={scale(t)} y2={scale(t)} className="grid" />}
           <text x={MARGIN.left - 10} y={scale(t)} dy="0.35em" textAnchor="end" className="tick">
@@ -419,13 +407,11 @@ function GridY({
 function Markers({
   markers,
   x,
-  top,
   bottom,
   labelled = false,
 }: {
   markers: { year: number; label: string; critical: boolean }[];
   x: (year: number) => number;
-  top: number;
   bottom: number;
   labelled?: boolean;
 }) {
@@ -442,7 +428,7 @@ function Markers({
         const baseline = 13 + row * 16;
         return (
           <g key={m.label} className={m.critical ? "marker critical" : "marker"}>
-            <line x1={mx} x2={mx} y1={labelled ? baseline - 11 : top} y2={bottom} />
+            <line x1={mx} x2={mx} y1={labelled ? baseline - 11 : 8} y2={bottom} />
             {labelled && (
               <text x={mx + 6} y={baseline}>
                 {m.critical ? "⚠ " : ""}
@@ -499,7 +485,7 @@ export function StackedBar({
 
 /** A bar with rounded corners on its data end only; the baseline end stays square. */
 function roundedRect(x: number, y: number, w: number, h: number, r: number, end: "top" | "bottom") {
-  const rr = Math.max(0, Math.min(r, w / 2, h));
+  const rr = Math.min(r, w / 2, h);
   if (rr === 0) return `M${x},${y}h${w}v${h}h${-w}Z`;
   if (end === "top") {
     return `M${x},${y + h}V${y + rr}Q${x},${y} ${x + rr},${y}H${x + w - rr}Q${x + w},${y} ${x + w},${y + rr}V${y + h}Z`;

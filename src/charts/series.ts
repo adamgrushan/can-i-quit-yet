@@ -1,10 +1,9 @@
 import type { IncomeBySource, YearRow } from "../engine/types";
 
-// Colors live in styles.css as CSS variables so light and dark mode each get
-// their own validated steps. Hue assignment was checked with the dataviz
-// palette validator for the pairs that actually touch in each stack.
+// Colors live in styles.css as CSS variables. Hue assignment was checked with
+// the dataviz palette validator for the pairs that actually touch in each stack.
 
-export interface SeriesDef<K extends string> {
+interface SeriesDef<K extends string> {
   key: K;
   label: string;
   color: string;
@@ -29,7 +28,7 @@ export const INFLOW_SERIES = INCOME_SERIES.filter(
   (s) => s.key !== "withdrawals" && s.key !== "rmd",
 );
 
-export type OutflowKey = "spending" | "taxes";
+type OutflowKey = "spending" | "taxes";
 
 /** Stack order, from zero downward. */
 export const OUTFLOW_SERIES: SeriesDef<OutflowKey>[] = [
@@ -47,7 +46,7 @@ export function cashFlow(row: YearRow) {
   return { inflow, outflows, outflow, net: inflow - outflow };
 }
 
-export type WorthKey = "investments" | "property" | "debt";
+type WorthKey = "investments" | "property" | "debt";
 
 export const WORTH_SERIES: SeriesDef<WorthKey>[] = [
   { key: "investments", label: "Investments & savings", color: "var(--s-investments)" },

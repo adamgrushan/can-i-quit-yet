@@ -7,6 +7,7 @@ import type { Plan } from "./types";
 
 const baseTax = {
   wages: [] as number[],
+  investmentInterest: 0,
   taxableWages: 0,
   socialSecurity: 0,
   otherOrdinary: 0,

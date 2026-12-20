@@ -6,12 +6,12 @@
 //   4. Reinvest any leftover income in a taxable account.
 //   5. Grow every account, asset and loan for the year.
 
-import { computeTax, BASE_TAX_YEAR, type FilingStatus } from "./tax";
+import { computeTax, BASE_TAX_YEAR } from "./tax";
 import { requiredDistribution, rmdStartAge } from "./rmd";
 import type {
   AccountType,
-  IncomeBySource,
   Account,
+  Assumptions,
   Milestone,
   Owner,
   Person,
@@ -44,7 +44,7 @@ export function activePeople(plan: Plan): PersonId[] {
  * Who an account belongs to for the projection. Without a spouse everything
  * is person 1's; retirement accounts can't be joint, so those go to person 1.
  */
-export function effectiveOwner(plan: Plan, acc: Account): Owner {
+function effectiveOwner(plan: Plan, acc: Account): Owner {
   if (!plan.hasSpouse) return "p1";
   if (acc.owner === "joint" && (acc.type === "traditional" || acc.type === "roth")) return "p1";
   return acc.owner;
@@ -108,12 +108,12 @@ export function project(plan: Plan, startYear = defaultStartYear()): Projection 
   );
 
   const earners = ids.filter((id) => person(id).salary > 0);
-  const retirementYear = earners.length
-    ? Math.max(...earners.map((id) => person(id).birthYear + person(id).retireAge))
-    : startYear;
+  const retirementYear = Math.max(
+    startYear,
+    ...earners.map((id) => person(id).birthYear + person(id).retireAge),
+  );
 
   const milestones = buildMilestones(plan, ids, startYear, endYear);
-  const deceased = new Set<PersonId>();
   const rows: YearRow[] = [];
   let depletionYear: number | null = null;
 
@@ -128,15 +128,10 @@ export function project(plan: Plan, startYear = defaultStartYear()): Projection 
       ages[id] = age <= person(id).lifeExpectancy ? age : null;
     }
     const alive = ids.filter((id) => ages[id] !== null);
-    if (alive.length === 0) break;
 
     // A survivor inherits the accounts (spousal rollover).
-    for (const id of ids) {
-      if (ages[id] === null && !deceased.has(id)) {
-        deceased.add(id);
-        const survivor = alive[0];
-        for (const acc of accounts) if (acc.owner === id) acc.owner = survivor;
-      }
+    for (const acc of accounts) {
+      if (acc.owner !== "joint" && ages[acc.owner] === null) acc.owner = alive[0];
     }
     const ageOf = (id: PersonId) => ages[id] ?? 0;
 
@@ -155,16 +150,15 @@ export function project(plan: Plan, startYear = defaultStartYear()): Projection 
         proceeds -= loan.balance;
         loan.balance = 0;
       }
-      if (asset.replaceOnSale) {
-        asset.value = Math.max(0, proceeds);
-        if (proceeds < 0) saleShortfall += -proceeds;
+      if (proceeds < 0) {
+        saleShortfall -= proceeds;
+      } else if (asset.replaceOnSale) {
+        asset.value = proceeds;
       } else if (proceeds > 0) {
         const target = reinvestTarget(accounts);
         target.balance += proceeds;
         // Home sales usually fall under the $250K/$500K exclusion, so no gain is taxed.
         if (target.type === "taxable") target.basis += proceeds;
-      } else {
-        saleShortfall += -proceeds;
       }
     }
 
@@ -187,18 +181,13 @@ export function project(plan: Plan, startYear = defaultStartYear()): Projection 
     }
 
     // ---- 1. Income ---------------------------------------------------------
-    const wages: number[] = [];
-    for (const id of alive) {
+    const wages = alive.map((id) => {
       const p = person(id);
-      const share = workShare(p, ageOf(id));
-      if (share > 0 && p.salary > 0) {
-        wages.push(p.salary * (1 + pct(p.salaryGrowth)) ** t * share);
-      }
-    }
+      return p.salary * (1 + pct(p.salaryGrowth)) ** t * workShare(p, ageOf(id));
+    });
     const salary = wages.reduce((s, w) => s + w, 0);
 
-    const socialSecurity =
-      socialSecurityFor(plan, ids, ages, deceased) * (1 + pct(a.ssCola)) ** t;
+    const socialSecurity = socialSecurityFor(plan, ids, ages) * (1 + pct(a.ssCola)) ** t;
 
     let otherIncome = 0;
     let otherTaxable = 0;
@@ -258,9 +247,7 @@ export function project(plan: Plan, startYear = defaultStartYear()): Projection 
         owner === "joint"
           ? householdRetired ? 0 : 1
           : ages[owner] === null ? 0 : workShare(person(owner), ageOf(owner));
-      if (share <= 0) continue;
       const amount = acc.contribution * inflationIndex * share;
-      if (amount <= 0) continue;
       acc.balance += amount;
       if (acc.type === "taxable") acc.basis += amount;
       contributions += amount;
@@ -269,9 +256,9 @@ export function project(plan: Plan, startYear = defaultStartYear()): Projection 
 
     let loanPayments = 0;
     for (const loan of loans) {
-      const interest = loan.balance * loan.rate;
-      const payment = Math.min(loan.annualPayment, loan.balance + interest);
-      loan.balance = loan.balance + interest - payment;
+      const loanInterest = loan.balance * loan.rate;
+      const payment = Math.min(loan.annualPayment, loan.balance + loanInterest);
+      loan.balance = loan.balance + loanInterest - payment;
       loanPayments += payment;
     }
 
@@ -289,7 +276,7 @@ export function project(plan: Plan, startYear = defaultStartYear()): Projection 
     const outflows = livingExpenses + loanPayments + eventExpenses + contributions + saleShortfall;
     const baseIncome = salary + socialSecurity + otherIncome + rmd;
 
-    const filing: FilingStatus = alive.length === 2 ? "mfj" : "single";
+    const filing = alive.length === 2 ? "mfj" : "single";
     const over65Count = alive.filter((id) => ageOf(id) >= 65).length;
 
     // ---- 3. Withdrawals (solve for taxes) ----------------------------------
@@ -315,9 +302,8 @@ export function project(plan: Plan, startYear = defaultStartYear()): Projection 
 
     let tax = taxFor();
     for (let iter = 0; iter < 40; iter++) {
-      const gap = outflows + tax.total - baseIncome - withdrawals;
-      if (gap <= 0.5) break;
-      let remaining = gap;
+      let remaining = outflows + tax.total - baseIncome - withdrawals;
+      if (remaining <= 0.5) break;
       for (const type of WITHDRAWAL_ORDER) {
         for (const acc of accounts) {
           if (acc.type !== type || acc.balance <= 0 || remaining <= 0) continue;
@@ -360,27 +346,13 @@ export function project(plan: Plan, startYear = defaultStartYear()): Projection 
     for (const asset of assets) asset.value *= 1 + asset.growth;
 
     // ---- Record ------------------------------------------------------------
-    const income: IncomeBySource = {
-      salary,
-      socialSecurity,
-      other: otherIncome,
-      rmd,
-      withdrawals,
-    };
-
     rows.push({
       year,
       ages,
       inflationIndex,
-      income,
+      income: { salary, socialSecurity, other: otherIncome, rmd, withdrawals },
       totalIncome: baseIncome + withdrawals,
-      taxes: {
-        federal: tax.federal,
-        state: tax.state,
-        payroll: tax.payroll,
-        penalty: tax.penalty,
-        total: tax.total,
-      },
+      taxes: tax,
       livingExpenses,
       loanPayments,
       eventExpenses,
@@ -412,10 +384,10 @@ function workShare(p: Person, age: number): number {
 }
 
 /** Share of a calendar year that falls before a birthday (August 1 → 212/365). */
-export function shareBeforeBirthday(month = 1, day = 1): number {
+function shareBeforeBirthday(month: number, day: number): number {
   const start = Date.UTC(2001, 0, 1); // any non-leap year
   const birthday = Date.UTC(2001, clamp(month, 1, 12) - 1, clamp(day, 1, 31));
-  return clamp((birthday - start) / (365 * 86_400_000), 0, 1);
+  return (birthday - start) / (365 * 86_400_000);
 }
 
 /**
@@ -451,7 +423,7 @@ function accountMix(acc: AccountState) {
 }
 
 /** Blended yearly return from the account's stocks / bonds / cash mix. */
-function accountReturn(acc: AccountState, a: Plan["assumptions"], declineYears = 0): number {
+function accountReturn(acc: AccountState, a: Assumptions, declineYears: number): number {
   const mix = accountMix(acc);
   return (
     mix.stocks * pct(stockReturnFor(a, declineYears)) +
@@ -461,7 +433,7 @@ function accountReturn(acc: AccountState, a: Plan["assumptions"], declineYears =
 }
 
 /** The stock return this year: it drops a little each year once the decline starts. */
-export function stockReturnFor(a: Plan["assumptions"], declineYears: number): number {
+export function stockReturnFor(a: Assumptions, declineYears: number): number {
   if (a.returnDeclinePerYear <= 0 || declineYears <= 0) return a.stockReturn;
   return Math.max(Math.min(a.returnFloor, a.stockReturn), a.stockReturn - a.returnDeclinePerYear * declineYears);
 }
@@ -501,12 +473,7 @@ function snapshotBalances(
  * in the claiming year. When one spouse has died, the survivor keeps the
  * larger of the two benefits.
  */
-function socialSecurityFor(
-  plan: Plan,
-  ids: PersonId[],
-  ages: Record<PersonId, number | null>,
-  deceased: Set<PersonId>,
-): number {
+function socialSecurityFor(plan: Plan, ids: PersonId[], ages: Record<PersonId, number | null>): number {
   /**
    * Share of the year this person collects: none before the claiming age,
    * the part after their birthday in the year they claim, all of it after.
@@ -521,9 +488,10 @@ function socialSecurityFor(
   };
   const benefit = (id: PersonId) => plan.people[id].ssMonthly * 12;
 
-  if (ids.length === 2 && deceased.size === 1) {
-    const survivor = ids.find((id) => !deceased.has(id))!;
-    const late = ids.find((id) => deceased.has(id))!;
+  const alive = ids.filter((id) => ages[id] !== null);
+  if (ids.length === 2 && alive.length === 1) {
+    const survivor = alive[0];
+    const late = ids.find((id) => id !== survivor)!;
     return Math.max(benefit(survivor), benefit(late)) * claimedShare(survivor);
   }
   return ids.reduce((s, id) => s + benefit(id) * claimedShare(id), 0);
@@ -563,7 +531,7 @@ function buildMilestones(
     const label = `${asset.name || "Asset"} sold${asset.replaceOnSale ? ", replacement bought" : ""}`;
     if (inRange(year)) out.push({ year, label, kind: "sale" });
   }
-  return out.sort((x, y) => x.year - y.year);
+  return out;
 }
 
 /** When Social Security starts; left empty (0), the full-benefit age of 67. */

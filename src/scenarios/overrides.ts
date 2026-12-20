@@ -17,13 +17,11 @@ const TOP_LEVEL = [
 const PEOPLE: PersonId[] = ["p1", "p2"];
 const LISTS = ["accounts", "otherIncome", "assets", "loans", "lifeEvents", "rothConversions"] as const;
 
-const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b);
-
 /** Fields of `next` that differ from `base`, or undefined if none do. */
 function diffFields<T extends object>(base: T, next: T): Partial<T> | undefined {
   const out: Partial<T> = {};
   for (const key of Object.keys(next) as (keyof T)[]) {
-    if (!same(base[key], next[key])) out[key] = next[key];
+    if (base[key] !== next[key]) out[key] = next[key];
   }
   return Object.keys(out).length ? out : undefined;
 }
@@ -59,7 +57,7 @@ function applyList<T extends { id: string }>(base: T[], changes: ListChanges<T> 
 export function diffPlan(base: Plan, next: Plan): ScenarioOverrides {
   const out: ScenarioOverrides = {};
   for (const key of TOP_LEVEL) {
-    if (!same(base[key], next[key])) (out as Record<string, unknown>)[key] = next[key];
+    if (base[key] !== next[key]) (out as Record<string, unknown>)[key] = next[key];
   }
   for (const id of PEOPLE) {
     const changed = diffFields(base.people[id], next.people[id]);
@@ -77,7 +75,6 @@ export function diffPlan(base: Plan, next: Plan): ScenarioOverrides {
 /** Baseline with a scenario's changes applied. */
 export function applyOverrides(base: Plan, o: ScenarioOverrides): Plan {
   return {
-    ...base,
     hasSpouse: o.hasSpouse ?? base.hasSpouse,
     spendingBeforeRetirement: o.spendingBeforeRetirement ?? base.spendingBeforeRetirement,
     spendingInRetirement: o.spendingInRetirement ?? base.spendingInRetirement,
@@ -94,8 +91,4 @@ export function applyOverrides(base: Plan, o: ScenarioOverrides): Plan {
     lifeEvents: applyList(base.lifeEvents, o.lifeEvents),
     rothConversions: applyList(base.rothConversions, o.rothConversions),
   };
-}
-
-export function hasOverrides(o: ScenarioOverrides): boolean {
-  return Object.keys(o).length > 0;
 }

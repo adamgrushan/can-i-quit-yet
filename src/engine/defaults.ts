@@ -62,7 +62,7 @@ export function examplePlan(): Plan {
 }
 
 /** A person with nothing filled in. 0 means "not entered" for the ages and birth year. */
-export function blankPerson(): Person {
+function blankPerson(): Person {
   return {
     name: "",
     birthYear: 0,
@@ -79,9 +79,7 @@ export function blankPerson(): Person {
 
 /** An empty plan for starting from scratch: only the market and tax assumptions are kept. */
 export function blankPlan(): Plan {
-  const plan = examplePlan();
   return {
-    ...plan,
     hasSpouse: false,
     people: { p1: blankPerson(), p2: blankPerson() },
     spendingBeforeRetirement: 0,
@@ -93,6 +91,7 @@ export function blankPlan(): Plan {
     rothConversions: [],
     assets: [],
     loans: [],
+    assumptions: examplePlan().assumptions,
   };
 }
 

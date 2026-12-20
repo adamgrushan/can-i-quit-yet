@@ -34,7 +34,7 @@ type View = "chart" | "table";
 interface Props {
   /** The header, built by App (the same component the desktop uses). */
   header: ReactNode;
-  /** The header's question, without its "?": "Can We Quit at 65 and 73". */
+  /** The header's question: "Can We Quit at 65 and 73?". */
   question: string;
   /** A short message to show for a few seconds (the Menu shows its own while open). */
   notice: string | null;
@@ -77,8 +77,6 @@ export function MobileApp(props: Props) {
       ? `Money lasts through ${last.year}`
       : ""
     : `Savings run out in ${projection.depletionYear}`;
-
-  const peek = <Peek projection={projection} dollars={dollars} />;
 
   return (
     <div className="m-app">
@@ -127,11 +125,11 @@ export function MobileApp(props: Props) {
           <div className="m-card-head">
             <h2>Your numbers</h2>
           </div>
-          <PeekContext.Provider value={peek}>
-            <PhonePartsContext.Provider value={PHONE_PARTS}>
+          <PeekContext value={<Peek projection={projection} dollars={dollars} />}>
+            <PhonePartsContext value={PHONE_PARTS}>
               <Rail plan={plan} onChange={props.onChange} />
-            </PhonePartsContext.Provider>
-          </PeekContext.Provider>
+            </PhonePartsContext>
+          </PeekContext>
         </section>
 
         <p className="notes">Not financial advice. Just math.</p>
@@ -151,7 +149,7 @@ export function MobileApp(props: Props) {
           </p>
         ) : (
           <>
-            <p className="m-bar-ask">{props.question}?</p>
+            <p className="m-bar-ask">{props.question}</p>
             <button
               type="button"
               className="calculate"
@@ -175,14 +173,14 @@ export function MobileApp(props: Props) {
 /** The live result shown on top of every open section. */
 const PeekContext = createContext<ReactNode>(null);
 
-function PhoneSection({ title, summary, children }: { title: string; summary?: string; children: ReactNode }) {
-  const [open, show, hide] = useOverlay(`section:${title}`);
+function PhoneSection({ title, summary, children }: { title: string; summary: string; children: ReactNode }) {
+  const [open, show, hide] = useOverlay();
   const peek = useContext(PeekContext);
   return (
     <>
       <button type="button" className="m-row" aria-haspopup="dialog" onClick={show}>
         <span className="m-row-title">{title}</span>
-        {summary && <span className="m-row-value">{summary}</span>}
+        <span className="m-row-value">{summary}</span>
         <span className="m-chevron" aria-hidden>
           ›
         </span>
@@ -208,7 +206,7 @@ function PhoneItemCard({
   children,
 }: {
   title: string;
-  summary?: string;
+  summary: string;
   onRemove: () => void;
   children: ReactNode;
 }) {
@@ -218,7 +216,7 @@ function PhoneItemCard({
     <div className={`item-card m-item${open ? " open" : ""}`}>
       <button type="button" className="m-item-head" aria-expanded={open} onClick={() => setOpen(!open)}>
         <span className="item-title">{title || "Untitled"}</span>
-        {summary && <span className="m-row-value">{summary}</span>}
+        <span className="m-row-value">{summary}</span>
         <span className="m-chevron" aria-hidden>
           ›
         </span>

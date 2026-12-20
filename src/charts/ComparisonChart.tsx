@@ -2,7 +2,7 @@
 // line per scenario that's checked in the scenarios rail. One measure across
 // scenarios, so they can share a chart; the other charts show one scenario.
 
-import { useMemo, useRef, useState, type PointerEvent } from "react";
+import { useRef, useState, type PointerEvent } from "react";
 import { scaleLinear } from "d3-scale";
 import { line } from "d3-shape";
 import type { Plan, Projection, YearRow } from "../engine/types";
@@ -10,7 +10,7 @@ import { compact, money } from "../format";
 import { scenarioColor } from "../scenarios/storage";
 import { useWidth, type DollarMode } from "./ProjectionChart";
 
-export interface ComparedScenario {
+interface ComparedScenario {
   id: string;
   name: string;
   colorIndex: number;
@@ -36,14 +36,10 @@ export function ComparisonChart({ scenarios, selectedId, baseline, dollars }: Pr
   const width = useWidth(wrapRef);
   const [hover, setHover] = useState<{ year: number; y: number } | null>(null);
 
-  const series = useMemo(
-    () =>
-      scenarios.map((s) => ({
-        ...s,
-        points: s.projection.rows.map((r) => ({ year: r.year, value: netWorth(r, dollars) })),
-      })),
-    [scenarios, dollars],
-  );
+  const series = scenarios.map((s) => ({
+    ...s,
+    points: s.projection.rows.map((r) => ({ year: r.year, value: netWorth(r, dollars) })),
+  }));
   const years = series.flatMap((s) => s.points.map((p) => p.year));
   if (series.length === 0 || years.length === 0) {
     return (
@@ -80,7 +76,7 @@ export function ComparisonChart({ scenarios, selectedId, baseline, dollars }: Pr
   for (let i = 1; i < ends.length; i++) {
     ends[i].labelY = Math.max(ends[i].labelY, ends[i - 1].labelY + LABEL_GAP);
   }
-  const overflow = ends.length ? ends[ends.length - 1].labelY - (MARGIN.top + PLOT_H) : 0;
+  const overflow = ends[ends.length - 1].labelY - (MARGIN.top + PLOT_H);
   if (overflow > 0) for (const e of ends) e.labelY -= overflow;
 
   const tickEvery = [1, 2, 5, 10, 20].find((n) => (n * plotW) / Math.max(1, maxYear - minYear) >= 56) ?? 20;
@@ -145,14 +141,13 @@ export function ComparisonChart({ scenarios, selectedId, baseline, dollars }: Pr
         {/* Where a scenario's savings run out, on its line: net worth
             doesn't reach zero then, since the home still counts. */}
         {series.map((s) => {
-          const year = s.projection.depletionYear;
-          const at = s.points.find((p) => p.year === year);
-          if (year === null || !at) return null;
+          const at = s.points.find((p) => p.year === s.projection.depletionYear);
+          if (!at) return null;
           return (
             <g key={s.id} className="runs-out">
-              <circle cx={x(year)} cy={y(at.value)} r={5} style={{ fill: scenarioColor(s.colorIndex) }} className="end-dot" />
-              <text x={x(year)} y={y(at.value) - 10} textAnchor="middle">
-                Savings run out {year}
+              <circle cx={x(at.year)} cy={y(at.value)} r={5} style={{ fill: scenarioColor(s.colorIndex) }} className="end-dot" />
+              <text x={x(at.year)} y={y(at.value) - 10} textAnchor="middle">
+                Savings run out {at.year}
               </text>
             </g>
           );

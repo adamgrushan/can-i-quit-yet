@@ -48,7 +48,6 @@ export function ScenarioRail(props: Props) {
       </div>
       <ul className="scenario-list">
         {scenarios.map((s) => {
-          const projection = projections[s.id];
           const changes = s.isBaseline ? [] : describeChanges(baseline, s.overrides);
           const selected = s.id === selectedId;
           return (
@@ -75,7 +74,6 @@ export function ScenarioRail(props: Props) {
                     defaultValue={s.name}
                     aria-label="Scenario name"
                     onFocus={(e) => e.target.select()}
-                    onClick={(e) => e.stopPropagation()}
                     onBlur={(e) => {
                       props.onRename(s.id, e.target.value.trim() || s.name);
                       setEditingId(null);
@@ -93,17 +91,14 @@ export function ScenarioRail(props: Props) {
                   <span
                     className="scenario-name"
                     title="Double-click to rename"
-                    onDoubleClick={(e) => {
-                      e.stopPropagation();
-                      setEditingId(s.id);
-                    }}
+                    onDoubleClick={() => setEditingId(s.id)}
                   >
                     {s.name}
                   </span>
                 )}
               </div>
 
-              {projection && <Headline projection={projection} revealed={revealed} dollars={dollars} />}
+              <Headline projection={projections[s.id]} revealed={revealed} dollars={dollars} />
 
               {!s.isBaseline && (
                 <div className="scenario-changes">
@@ -152,13 +147,9 @@ export function ScenarioRail(props: Props) {
                   <button
                     type="button"
                     className="link"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      // Select it too, as double-clicking the name does, so the
-                      // editing note names the scenario being renamed.
-                      props.onSelect(s.id);
-                      setEditingId(s.id);
-                    }}
+                    // Not stopped: the row's click selects it too, as double-clicking
+                    // the name does, so the editing note names the scenario being renamed.
+                    onClick={() => setEditingId(s.id)}
                   >
                     Rename
                   </button>

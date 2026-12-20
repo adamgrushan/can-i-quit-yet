@@ -70,7 +70,7 @@ export interface TaxInput {
   /** Pensions, RMDs, traditional withdrawals, interest, other taxable income. */
   otherOrdinary: number;
   /** Interest earned in taxable and savings accounts (already in otherOrdinary). */
-  investmentInterest?: number;
+  investmentInterest: number;
   /** Realized long-term capital gains plus qualified dividends. */
   capitalGains: number;
   /** Traditional withdrawals taken before 59½ (10% penalty). */
@@ -80,10 +80,6 @@ export interface TaxInput {
   bracketIndex: number;
   /** State rate as a fraction (0.05 = 5%). */
   stateRate: number;
-}
-
-export interface TaxResult extends TaxBreakdown {
-  taxableSocialSecurity: number;
 }
 
 export function taxableSocialSecurity(
@@ -114,7 +110,7 @@ function bracketTax(taxable: number, brackets: Bracket[], index: number): number
   return tax;
 }
 
-export function computeTax(input: TaxInput): TaxResult {
+export function computeTax(input: TaxInput): TaxBreakdown {
   const idx = input.bracketIndex;
   const nonSsOrdinary = input.taxableWages + input.otherOrdinary;
   const taxableSS = taxableSocialSecurity(
@@ -142,7 +138,7 @@ export function computeTax(input: TaxInput): TaxResult {
 
   // 3.8% on investment income (gains, dividends, interest) above the threshold.
   const magi = nonSsOrdinary + taxableSS + input.capitalGains;
-  const investmentIncome = input.capitalGains + (input.investmentInterest ?? 0);
+  const investmentIncome = input.capitalGains + input.investmentInterest;
   federal +=
     NIIT_RATE * Math.max(0, Math.min(investmentIncome, magi - NIIT_THRESHOLD[input.filing]));
 
@@ -163,6 +159,5 @@ export function computeTax(input: TaxInput): TaxResult {
     payroll,
     penalty,
     total: federal + state + payroll + penalty,
-    taxableSocialSecurity: taxableSS,
   };
 }
