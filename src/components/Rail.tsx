@@ -264,7 +264,7 @@ function PersonFields({
           onChange={({ year, month, day }) =>
             onChange({ birthYear: year, birthMonth: month, birthDay: day })
           }
-          hint={`Age ${age} this year`}
+          hint={person.birthYear > 0 ? `Age ${age} this year` : undefined}
         />
       </div>
       <div className="row-2">
@@ -273,6 +273,7 @@ function PersonFields({
           kind="age"
           value={person.retireAge}
           onChange={(retireAge) => onChange({ retireAge })}
+          blankZero
           slider={{ min: 40, max: 80, step: 1 }}
         />
         <NumberField
@@ -280,6 +281,7 @@ function PersonFields({
           kind="age"
           value={person.lifeExpectancy}
           onChange={(lifeExpectancy) => onChange({ lifeExpectancy })}
+          blankZero
           slider={{ min: 70, max: 105, step: 1 }}
         />
       </div>
@@ -311,6 +313,8 @@ function PersonFields({
           kind="age"
           value={person.ssClaimAge}
           onChange={(ssClaimAge) => onChange({ ssClaimAge })}
+          blankZero
+          hint={person.ssClaimAge === 0 ? "Empty: 67, the full-benefit age" : undefined}
           slider={{ min: 62, max: 70, step: 1 }}
           min={62}
           max={70}

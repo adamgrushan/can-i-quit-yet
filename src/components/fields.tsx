@@ -11,11 +11,14 @@ interface NumberFieldProps {
   hint?: ReactNode;
   min?: number;
   max?: number;
+  /** Show 0 as an empty box (for ages and years, where 0 means "not entered"). */
+  blankZero?: boolean;
 }
 
 const groupFormat = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
 
-function display(value: number, kind: NumberFieldProps["kind"]) {
+function display(value: number, kind: NumberFieldProps["kind"], blankZero = false) {
+  if (blankZero && value === 0) return "";
   if (kind === "year") return String(value);
   return groupFormat.format(value);
 }
@@ -33,14 +36,15 @@ export function NumberField({
   hint,
   min,
   max,
+  blankZero = false,
 }: NumberFieldProps) {
   const id = useId();
-  const [text, setText] = useState(display(value, kind));
+  const [text, setText] = useState(display(value, kind, blankZero));
   const [focused, setFocused] = useState(false);
 
   useEffect(() => {
-    if (!focused) setText(display(value, kind));
-  }, [value, kind, focused]);
+    if (!focused) setText(display(value, kind, blankZero));
+  }, [value, kind, focused, blankZero]);
 
   const clamp = (v: number) => {
     let out = v;
@@ -65,12 +69,12 @@ export function NumberField({
           value={text}
           onFocus={(e) => {
             setFocused(true);
-            setText(String(value));
+            setText(blankZero && value === 0 ? "" : String(value));
             requestAnimationFrame(() => e.target.select());
           }}
           onBlur={() => {
             setFocused(false);
-            setText(display(value, kind));
+            setText(display(value, kind, blankZero));
           }}
           onChange={(e) => {
             setText(e.target.value);
@@ -122,7 +126,8 @@ export function DateField({
         <input
           id={id}
           type="date"
-          value={`${pad(year, 4)}-${pad(month)}-${pad(day)}`}
+          // A birth year of 0 means not entered yet: an empty date box.
+          value={year > 0 ? `${pad(year, 4)}-${pad(month)}-${pad(day)}` : ""}
           onChange={(e) => {
             const [y, m, d] = e.target.value.split("-").map(Number);
             // Ignore half-typed years (the picker reports 0019 while typing 1970).

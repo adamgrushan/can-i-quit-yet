@@ -129,6 +129,11 @@ export default function App() {
         question={question}
         run={runs}
         onCalculate={() => {
+          // Nothing to answer until there's someone with years to plan for.
+          if (projection.rows.length === 0) {
+            setNotice("Fill in a birthday and “Plan to live to” first.");
+            return;
+          }
           setRevealed(true);
           setRuns((n) => n + 1);
         }}

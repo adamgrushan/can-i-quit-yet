@@ -325,6 +325,29 @@ describe("projection", () => {
     expect(after.roth).toBeCloseTo(120_000, 0);
   });
 
+  it("starts blank with nothing filled in but the market and tax assumptions", () => {
+    const blank = blankPlan();
+    expect(blank.assumptions).toEqual(examplePlan().assumptions);
+    for (const p of [blank.people.p1, blank.people.p2]) {
+      expect([p.name, p.birthYear, p.retireAge, p.lifeExpectancy, p.salary, p.ssMonthly, p.ssClaimAge]).toEqual([
+        "", 0, 0, 0, 0, 0, 0,
+      ]);
+    }
+    expect([blank.spendingBeforeRetirement, blank.spendingInRetirement, blank.spendingGrowth]).toEqual([0, 0, 0]);
+    expect(blank.accounts.length + blank.assets.length + blank.loans.length).toBe(0);
+    // No birthday or plan length yet: nothing to project.
+    expect(project(blank, 2027).rows).toEqual([]);
+  });
+
+  it("starts Social Security at 67 when the start age is left empty", () => {
+    const plan = simplePlan(); // person 1 born 1960
+    plan.people.p1 = { ...plan.people.p1, ssMonthly: 1_000, ssClaimAge: 0 };
+    const rows = project(plan, 2026).rows;
+    const ssAt = (age: number) => rows.find((r) => r.ages.p1 === age)!.income.socialSecurity;
+    expect(ssAt(66)).toBe(0);
+    expect(ssAt(68)).toBeGreaterThan(0);
+  });
+
   it("gives the survivor the larger Social Security benefit", () => {
     const plan = examplePlan();
     plan.people.p1.lifeExpectancy = 80;

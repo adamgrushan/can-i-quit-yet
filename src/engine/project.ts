@@ -511,8 +511,9 @@ function socialSecurityFor(
   const claimedShare = (id: PersonId) => {
     const p = plan.people[id];
     const age = ages[id];
-    if (age === null || age < p.ssClaimAge) return 0;
-    if (age === p.ssClaimAge) return 1 - shareBeforeBirthday(p.birthMonth, p.birthDay);
+    const claimAge = ssClaimAgeOf(p);
+    if (age === null || age < claimAge) return 0;
+    if (age === claimAge) return 1 - shareBeforeBirthday(p.birthMonth, p.birthDay);
     return 1;
   };
   const benefit = (id: PersonId) => plan.people[id].ssMonthly * 12;
@@ -541,7 +542,7 @@ function buildMilestones(
     if (p.salary > 0 && inRange(retire)) {
       out.push({ year: retire, label: `${who}Retires`, kind: "retire" });
     }
-    const ss = p.birthYear + p.ssClaimAge;
+    const ss = p.birthYear + ssClaimAgeOf(p);
     if (p.ssMonthly > 0 && inRange(ss)) {
       out.push({ year: ss, label: `${who}Social Security starts`, kind: "ss" });
     }
@@ -560,4 +561,9 @@ function buildMilestones(
     if (inRange(year)) out.push({ year, label, kind: "sale" });
   }
   return out.sort((x, y) => x.year - y.year);
+}
+
+/** When Social Security starts; left empty (0), the full-benefit age of 67. */
+function ssClaimAgeOf(p: Person): number {
+  return p.ssClaimAge >= 62 ? p.ssClaimAge : 67;
 }

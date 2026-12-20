@@ -1,4 +1,4 @@
-import type { Account, Asset, LifeEvent, Loan, OtherIncome, Plan, RothConversion } from "./types";
+import type { Account, Asset, LifeEvent, Loan, OtherIncome, Person, Plan, RothConversion } from "./types";
 
 /** A realistic example household so the chart has something to show on first open. */
 export function examplePlan(): Plan {
@@ -61,18 +61,32 @@ export function examplePlan(): Plan {
   };
 }
 
-/** An empty plan for starting from scratch. */
+/** A person with nothing filled in. 0 means "not entered" for the ages and birth year. */
+export function blankPerson(): Person {
+  return {
+    name: "",
+    birthYear: 0,
+    birthMonth: 1,
+    birthDay: 1,
+    retireAge: 0,
+    lifeExpectancy: 0,
+    salary: 0,
+    salaryGrowth: 0,
+    ssMonthly: 0,
+    ssClaimAge: 0,
+  };
+}
+
+/** An empty plan for starting from scratch: only the market and tax assumptions are kept. */
 export function blankPlan(): Plan {
   const plan = examplePlan();
   return {
     ...plan,
     hasSpouse: false,
-    people: {
-      p1: { ...plan.people.p1, salary: 0, ssMonthly: 0 },
-      p2: { ...plan.people.p2, salary: 0, ssMonthly: 0 },
-    },
+    people: { p1: blankPerson(), p2: blankPerson() },
     spendingBeforeRetirement: 0,
     spendingInRetirement: 0,
+    spendingGrowth: 0,
     accounts: [],
     otherIncome: [],
     lifeEvents: [],

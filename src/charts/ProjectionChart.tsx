@@ -198,7 +198,7 @@ export function ProjectionChart({ plan, projection, dollars }: Props) {
   const last = rows[rows.length - 1];
 
   if (rows.length === 0) {
-    return <div className="empty">Add a person with a plan-until age in the future to see a projection.</div>;
+    return <div className="empty">Fill in a birthday and “Plan to live to” to see the charts.</div>;
   }
 
   return (
