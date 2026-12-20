@@ -441,9 +441,3 @@ const SIZE = 0.925;
 export function sceneSvg(state: HeaderState, cast: Cast = "two") {
   return `<svg viewBox="${CROP.wait}" style="--cut:${CUT_MS[state] / 1000}s" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false"><g transform="translate(220 262) scale(${SIZE}) translate(-220 -262)">${SCENE[state](cast)}</g></svg>`;
 }
-
-/** The wordmark's question mark, with a tennis ball for the dot. */
-export function questionMarkSvg() {
-  const d = "M8,30 C8,9 37,7 37,30 C37,46 22,46 22,62 L22,65";
-  return `<svg class="qm" viewBox="0 0 44 100" aria-hidden="true" focusable="false"><path d="${d}" fill="none" stroke="${INK}" stroke-width="20" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round"/>${ball(22, 87, 11)}</svg>`;
-}

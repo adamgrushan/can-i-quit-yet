@@ -219,15 +219,6 @@ button {
   font-size: clamp(24px, 2.6vw, 36px);
 }
 
-.qm {
-  display: inline-block;
-  height: 0.74em;
-  width: 0.4em;
-  vertical-align: baseline;
-  margin-left: 0.03em;
-  overflow: visible;
-}
-
 .slot {
   display: inline-flex;
   align-items: center;

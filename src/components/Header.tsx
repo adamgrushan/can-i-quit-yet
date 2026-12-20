@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { CUT_MS, questionMarkSvg, sceneSvg, type Cast, type HeaderState } from "../brand/cartoons";
+import { CUT_MS, sceneSvg, type Cast, type HeaderState } from "../brand/cartoons";
 
 const ART_LABEL: Record<Cast, Record<HeaderState, string>> = {
   one: {
@@ -16,7 +16,6 @@ const ART_LABEL: Record<Cast, Record<HeaderState, string>> = {
 
 const ANSWER: Record<Exclude<HeaderState, "wait">, string> = { yes: "YES!", no: "NOT YET." };
 
-const QUESTION_MARK = questionMarkSvg();
 
 interface Props {
   state: HeaderState;
@@ -72,9 +71,7 @@ export function Header({ state, couple, question, run, onCalculate, actions }: P
       <div className={`ask${question.length > 16 ? " long" : ""}`}>
         <h1 className="balloon">
           <span className="wordmark">
-            {question}
-            <span dangerouslySetInnerHTML={{ __html: QUESTION_MARK }} />
-            <span className="sr-only">?</span>
+            {question}?
           </span>
         </h1>
         <span className="slot" aria-live="polite">
