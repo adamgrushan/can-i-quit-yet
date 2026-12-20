@@ -23,6 +23,12 @@ Everything stays on your computer. Nothing is uploaded or sent anywhere.
 Your numbers are saved in that browser automatically. Use **Save to file** to
 keep a copy or move it to another computer, and **Open file** to load it back.
 
+On a phone the page is laid out for a small screen. The numbers and one chart
+at a time come first: drag across the chart to pick a year. Your inputs are a
+list under it; tap a row (People, Spending, Accounts and so on) to change it.
+Save, Open, Load example and Start blank are under **Menu**. Scenarios are on
+the larger screen only.
+
 ## How the projection works
 
 The projection starts on January 1 of this year if you open it by June 30, or
@@ -72,3 +78,5 @@ Code layout:
   example data and tests. No UI code.
 - `src/components/`: the left-rail inputs, summary tiles and table view.
 - `src/charts/`: the linked income and net worth charts (SVG, d3-scale/d3-shape).
+- `src/mobile/`: the phone layout (900px wide and under), a separate page built
+  from the same parts. The desktop page doesn't use it.

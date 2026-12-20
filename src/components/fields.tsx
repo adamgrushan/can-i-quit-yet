@@ -1,5 +1,26 @@
-import { useEffect, useId, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useId,
+  useState,
+  type ComponentType,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import { parseNumber } from "../format";
+
+/**
+ * The phone layout swaps how sections and item cards are drawn: a section is
+ * a row that opens its fields full-screen, and an item card folds down to its
+ * name and amount. With no provider (desktop) both draw as they always have.
+ */
+export interface PhoneParts {
+  Section: ComponentType<{ title: string; summary?: string; children: ReactNode }>;
+  ItemCard: ComponentType<{ title: string; summary?: string; onRemove: () => void; children: ReactNode }>;
+}
+
+export const PhonePartsContext = createContext<PhoneParts | null>(null);
 
 interface NumberFieldProps {
   label: string;
@@ -56,6 +77,8 @@ export function NumberField({
   const prefix = kind === "money" ? "$" : null;
   const suffix = kind === "percent" ? "%" : null;
   const sliderMax = slider ? Math.max(slider.max, value) : 0;
+  // How full the slider is, for the phone's own track (desktop ignores it).
+  const fill = slider && sliderMax > slider.min ? ((value - slider.min) / (sliderMax - slider.min)) * 100 : 0;
 
   return (
     <div className="field">
@@ -66,6 +89,7 @@ export function NumberField({
           id={id}
           type="text"
           inputMode="decimal"
+          enterKeyHint="done"
           value={text}
           onFocus={(e) => {
             setFocused(true);
@@ -92,6 +116,7 @@ export function NumberField({
           max={sliderMax}
           step={slider.step}
           value={value}
+          style={{ "--fill": `${Math.max(0, Math.min(100, fill))}%` } as CSSProperties}
           onChange={(e) => onChange(Number(e.target.value))}
         />
       )}
@@ -154,7 +179,7 @@ export function TextField({
     <div className="field">
       <label htmlFor={id}>{label}</label>
       <div className="input-wrap">
-        <input id={id} type="text" value={value} onChange={(e) => onChange(e.target.value)} />
+        <input id={id} type="text" enterKeyHint="done" value={value} onChange={(e) => onChange(e.target.value)} />
       </div>
     </div>
   );
@@ -216,6 +241,14 @@ export function Section({
   defaultOpen?: boolean;
   children: ReactNode;
 }) {
+  const phone = useContext(PhonePartsContext);
+  if (phone) {
+    return (
+      <phone.Section title={title} summary={summary}>
+        {children}
+      </phone.Section>
+    );
+  }
   return (
     <details className="section" open={defaultOpen}>
       <summary>
@@ -230,13 +263,24 @@ export function Section({
 /** A removable card inside a list section (one account, loan, etc.). */
 export function ItemCard({
   title,
+  summary,
   onRemove,
   children,
 }: {
   title: string;
+  /** The item's headline amount. Only the phone layout shows it. */
+  summary?: string;
   onRemove: () => void;
   children: ReactNode;
 }) {
+  const phone = useContext(PhonePartsContext);
+  if (phone) {
+    return (
+      <phone.ItemCard title={title} summary={summary} onRemove={onRemove}>
+        {children}
+      </phone.ItemCard>
+    );
+  }
   return (
     <div className="item-card">
       <div className="item-head">

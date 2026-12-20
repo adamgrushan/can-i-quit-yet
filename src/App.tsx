@@ -12,6 +12,10 @@ import { ProjectionChart, type DollarMode } from "./charts/ProjectionChart";
 import { ComparisonChart } from "./charts/ComparisonChart";
 import { ScenarioRail } from "./components/ScenarioRail";
 import { Scorecard } from "./components/Scorecard";
+import { Segmented } from "./components/Segmented";
+import { MobileApp } from "./mobile/MobileApp";
+import { useOverlay } from "./mobile/Sheet";
+import { useIsPhone } from "./mobile/useIsPhone";
 import { applyOverrides, diffPlan } from "./scenarios/overrides";
 import { BASELINE_ID, baselineName, loadScenarios, newScenario, saveScenarios } from "./scenarios/storage";
 import type { ScenarioState } from "./scenarios/types";
@@ -46,7 +50,16 @@ export default function App() {
   // the plan (which is Baseline), compared on one net worth chart.
   const [mode, setMode] = useState<Mode>("off");
   const [scn, setScn] = useState<ScenarioState>(() => loadScenarios(plan));
-  const scenarioMode = mode === "on";
+  // Phones get their own layout (see MobileApp); the desktop one is untouched.
+  const isPhone = useIsPhone();
+  // A phone has no Scenarios mode: it always shows and edits Baseline.
+  const scenarioMode = mode === "on" && !isPhone;
+  // On a phone the Save, Open, Example and Blank buttons live in a menu.
+  const [menuOpen, openMenu, closeMenu] = useOverlay("menu");
+  // An unanswered "Replace your numbers?" doesn't wait inside a closed menu.
+  useEffect(() => {
+    if (!menuOpen) setAsking(null);
+  }, [menuOpen]);
 
   useEffect(() => savePlan(plan), [plan]);
   useEffect(() => saveScenarios(scn), [scn]);
@@ -121,87 +134,122 @@ export default function App() {
     setAsking({ next, question, yes });
   };
 
+  const calculate = () => {
+    // Nothing to answer until there's someone with years to plan for.
+    if (projection.rows.length === 0) {
+      setNotice("Fill in a birthday and “Plan to live to” first.");
+      return;
+    }
+    setRevealed(true);
+    setRuns((n) => n + 1);
+  };
+
+  const header = (
+    <Header
+      state={revealed ? (canQuit ? "yes" : "no") : "wait"}
+      couple={activePlan.hasSpouse}
+      question={question}
+      run={runs}
+      onCalculate={calculate}
+      menu={isPhone ? { open: menuOpen, onOpen: openMenu, onClose: closeMenu } : undefined}
+      actions={
+        asking ? (
+          <div className="confirm" role="group" aria-label={asking.question}>
+            <span className="confirm-text">{asking.question}</span>
+            <button
+              type="button"
+              className="confirm-yes"
+              onClick={() => {
+                editPlan(asking.next);
+                setAsking(null);
+                closeMenu();
+              }}
+            >
+              {asking.yes}
+            </button>
+            <button type="button" autoFocus onClick={() => setAsking(null)}>
+              Cancel
+            </button>
+          </div>
+        ) : (
+          <>
+            {notice && (
+              <span className="confirm-text" role="status">
+                {notice}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                downloadPlan(plan);
+                closeMenu();
+              }}
+            >
+              Save to file
+            </button>
+            <button type="button" onClick={() => fileRef.current?.click()}>
+              Open file
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                replacePlan(examplePlan(), "Replace your numbers with the example plan?", "Yes, replace")
+              }
+            >
+              Load example
+            </button>
+            <button
+              type="button"
+              onClick={() => replacePlan(blankPlan(), "Clear all your numbers and start blank?", "Yes, clear")}
+            >
+              Start blank
+            </button>
+            <input
+              ref={fileRef}
+              type="file"
+              accept="application/json,.json"
+              hidden
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (!file) return;
+                try {
+                  editPlan(await readPlanFile(file));
+                  closeMenu();
+                } catch {
+                  setNotice("That file isn't a saved plan.");
+                }
+              }}
+            />
+          </>
+        )
+      }
+    />
+  );
+
+  if (isPhone) {
+    return (
+      <MobileApp
+        header={header}
+        question={question}
+        notice={menuOpen ? null : notice}
+        revealed={revealed}
+        canQuit={canQuit}
+        onCalculate={calculate}
+        plan={activePlan}
+        projection={projection}
+        onChange={editActive}
+        dollars={dollars}
+        onDollars={setDollars}
+        view={view}
+        onView={setView}
+      />
+    );
+  }
+
   return (
     <div className={`app${scenarioMode ? " with-scenarios" : ""}`}>
-      <Header
-        state={revealed ? (canQuit ? "yes" : "no") : "wait"}
-        couple={activePlan.hasSpouse}
-        question={question}
-        run={runs}
-        onCalculate={() => {
-          // Nothing to answer until there's someone with years to plan for.
-          if (projection.rows.length === 0) {
-            setNotice("Fill in a birthday and “Plan to live to” first.");
-            return;
-          }
-          setRevealed(true);
-          setRuns((n) => n + 1);
-        }}
-        actions={
-          asking ? (
-            <div className="confirm" role="group" aria-label={asking.question}>
-              <span className="confirm-text">{asking.question}</span>
-              <button
-                type="button"
-                className="confirm-yes"
-                onClick={() => {
-                  editPlan(asking.next);
-                  setAsking(null);
-                }}
-              >
-                {asking.yes}
-              </button>
-              <button type="button" autoFocus onClick={() => setAsking(null)}>
-                Cancel
-              </button>
-            </div>
-          ) : (
-            <>
-              {notice && (
-                <span className="confirm-text" role="status">
-                  {notice}
-                </span>
-              )}
-              <button type="button" onClick={() => downloadPlan(plan)}>
-                Save to file
-              </button>
-              <button type="button" onClick={() => fileRef.current?.click()}>
-                Open file
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  replacePlan(examplePlan(), "Replace your numbers with the example plan?", "Yes, replace")
-                }
-              >
-                Load example
-              </button>
-              <button
-                type="button"
-                onClick={() => replacePlan(blankPlan(), "Clear all your numbers and start blank?", "Yes, clear")}
-              >
-                Start blank
-              </button>
-              <input
-                ref={fileRef}
-                type="file"
-                accept="application/json,.json"
-                hidden
-                onChange={async (e) => {
-                  const file = e.target.files?.[0];
-                  e.target.value = "";
-                  if (!file) return;
-                  try {
-                    editPlan(await readPlanFile(file));
-                  } catch {
-                    setNotice("That file isn't a saved plan.");
-                  }
-                }}
-              />
-            </>
-          )
-        }
-      />
+      {header}
 
       {scenarioMode && (
         <aside className="scenario-rail" aria-label="Scenarios">
@@ -329,35 +377,6 @@ export default function App() {
 
         <p className="notes">Not financial advice. Just math.</p>
       </main>
-    </div>
-  );
-}
-
-function Segmented<T extends string>({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string;
-  value: T;
-  options: { value: T; label: string }[];
-  onChange: (v: T) => void;
-}) {
-  return (
-    <div className="segmented" role="radiogroup" aria-label={label}>
-      {options.map((o) => (
-        <button
-          key={o.value}
-          type="button"
-          role="radio"
-          aria-checked={value === o.value}
-          className={value === o.value ? "on" : undefined}
-          onClick={() => onChange(o.value)}
-        >
-          {o.label}
-        </button>
-      ))}
     </div>
   );
 }

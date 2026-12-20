@@ -17,6 +17,8 @@ interface Props {
   top: number;
   containerWidth: number;
   containerHeight: number;
+  /** Phone: the numbers sit in the page under the chart, not under a finger. */
+  docked?: boolean;
 }
 
 export function Tooltip({
@@ -29,6 +31,7 @@ export function Tooltip({
   top,
   containerWidth,
   containerHeight,
+  docked = false,
 }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState(0);
@@ -61,7 +64,12 @@ export function Tooltip({
   const expenses = row.spending + row.taxes.total;
 
   return (
-    <div ref={ref} className="tooltip" style={{ left: x, top: y, width: WIDTH }} role="status">
+    <div
+      ref={ref}
+      className={docked ? "tooltip docked" : "tooltip"}
+      style={docked ? undefined : { left: x, top: y, width: WIDTH }}
+      role="status"
+    >
       <div className="tt-head">
         <strong>{row.year}</strong>
         <span>{ages}</span>

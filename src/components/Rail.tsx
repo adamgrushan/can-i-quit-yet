@@ -343,7 +343,7 @@ function AccountCard({
     ? [...ownerOptions, { value: "joint", label: "Joint" }]
     : ownerOptions;
   return (
-    <ItemCard title={acc.name} onRemove={onRemove}>
+    <ItemCard title={acc.name} summary={compact(acc.balance)} onRemove={onRemove}>
       <TextField label="Name" value={acc.name} onChange={(name) => patch({ name })} />
       <SelectField
         label="Type"
@@ -423,7 +423,7 @@ function OtherIncomeCard({
 }) {
   const patch = (p: Partial<OtherIncome>) => onChange({ ...inc, ...p });
   return (
-    <ItemCard title={inc.name} onRemove={onRemove}>
+    <ItemCard title={inc.name} summary={`${compact(inc.annual)}/yr`} onRemove={onRemove}>
       <TextField label="Name" value={inc.name} onChange={(name) => patch({ name })} />
       {showOwner && (
         <SelectField label="Whose" value={inc.owner} options={ownerOptions} onChange={(owner) => patch({ owner })} />
@@ -462,7 +462,7 @@ function LifeEventCard({
   const patch = (p: Partial<LifeEvent>) => onChange({ ...item, ...p });
   const ongoing = item.kind === "ongoing";
   return (
-    <ItemCard title={item.name} onRemove={onRemove}>
+    <ItemCard title={item.name} summary={`${compact(item.amount)}${ongoing ? "/yr" : ""}`} onRemove={onRemove}>
       <TextField label="Name" value={item.name} onChange={(name) => patch({ name })} />
       <SelectField label="How it hits" value={item.kind} options={EVENT_KINDS} onChange={(kind) => patch({ kind })} />
       <NumberField
@@ -511,7 +511,7 @@ function RothConversionCard({
   const patch = (p: Partial<RothConversion>) => onChange({ ...item, ...p });
   const rises = item.inflationAdjusted !== false;
   return (
-    <ItemCard title={item.name} onRemove={onRemove}>
+    <ItemCard title={item.name} summary={`${compact(item.annual)}/yr`} onRemove={onRemove}>
       <TextField label="Name" value={item.name} onChange={(name) => patch({ name })} />
       {showOwner && (
         <SelectField label="Whose pre-tax accounts" value={item.owner} options={ownerOptions} onChange={(owner) => patch({ owner })} />
@@ -554,7 +554,7 @@ function AssetCard({
   const selling = item.sellYear !== null && item.sellYear !== undefined;
   const sellYear = item.sellYear ?? defaultSellYear;
   return (
-    <ItemCard title={item.name} onRemove={onRemove}>
+    <ItemCard title={item.name} summary={compact(item.value)} onRemove={onRemove}>
       <TextField label="Name" value={item.name} onChange={(name) => patch({ name })} />
       <div className="row-2">
         <NumberField label="Value" kind="money" value={item.value} onChange={(value) => patch({ value })} min={0} />
@@ -598,7 +598,7 @@ function LoanCard({
 }) {
   const patch = (p: Partial<Loan>) => onChange({ ...item, ...p });
   return (
-    <ItemCard title={item.name} onRemove={onRemove}>
+    <ItemCard title={item.name} summary={compact(item.balance)} onRemove={onRemove}>
       <TextField label="Name" value={item.name} onChange={(name) => patch({ name })} />
       <div className="row-2">
         <NumberField label="Balance owed" kind="money" value={item.balance} onChange={(balance) => patch({ balance })} min={0} />

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { CUT_MS, sceneSvg, type Cast, type HeaderState } from "../brand/cartoons";
+import { MenuSheet } from "../mobile/Sheet";
 
 const ART_LABEL: Record<Cast, Record<HeaderState, string>> = {
   one: {
@@ -28,6 +29,8 @@ interface Props {
   onCalculate: () => void;
   /** Save, Open, Example and Blank, at the right of the header. */
   actions: ReactNode;
+  /** Phone only: the actions wait in a menu that opens from a "Menu" button. */
+  menu?: { open: boolean; onOpen: () => void; onClose: () => void };
 }
 
 /**
@@ -36,7 +39,7 @@ interface Props {
  * the answer. When it gets there, the header's wall changes color and YES!
  * or NOT YET. takes the button's place.
  */
-export function Header({ state, couple, question, run, onCalculate, actions }: Props) {
+export function Header({ state, couple, question, run, onCalculate, actions, menu }: Props) {
   const cast: Cast = couple ? "two" : "one";
   const art = useMemo(() => ({ __html: sceneSvg(state, cast) }), [state, cast]);
   const answerRef = useRef<HTMLSpanElement>(null);
@@ -86,7 +89,18 @@ export function Header({ state, couple, question, run, onCalculate, actions }: P
           )}
         </span>
       </div>
-      <div className="actions">{actions}</div>
+      {menu ? (
+        <>
+          <button type="button" className="menu-button" aria-haspopup="dialog" onClick={menu.onOpen}>
+            Menu
+          </button>
+          <MenuSheet open={menu.open} title="Your plan" onClose={menu.onClose}>
+            <div className="actions">{actions}</div>
+          </MenuSheet>
+        </>
+      ) : (
+        <div className="actions">{actions}</div>
+      )}
     </header>
   );
 }

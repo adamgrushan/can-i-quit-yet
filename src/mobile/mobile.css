@@ -1,0 +1,948 @@
+/* The phone layout (see MobileApp.tsx). Everything here hangs off .m-app, .sheet
+   or .menu-layer, which only exist on a phone-width screen (900px and under,
+   see useIsPhone), so nothing in this file can change the desktop page.
+
+   Rules of thumb used throughout:
+   - Anything you tap is at least 44px tall.
+   - Text you type into is 16px or more (smaller makes iPhones zoom the page).
+   - Nothing sits under the notch or the home bar: edges are padded with the
+     phone's safe-area insets.
+   - Motion is short, and off for people who ask for less of it. */
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* While an editor or the menu is open, the page behind it stays put. */
+html.overlay-open,
+html.overlay-open body {
+  overflow: hidden;
+}
+
+.m-app {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--page);
+}
+
+.m-app button,
+.sheet button,
+.menu-layer button {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ---- Header: balloon on top, the couple under it, Calculate beside them --- */
+
+.m-app .topbar {
+  grid-template-columns: minmax(0, 46%) minmax(0, 1fr) auto;
+  grid-template-areas:
+    "balloon balloon menu"
+    "art slot slot";
+  align-items: center;
+  gap: 12px 10px;
+  padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 0
+    max(12px, env(safe-area-inset-left));
+}
+
+/* The balloon and the Calculate slot take their own places in the header. */
+.m-app .ask {
+  display: contents;
+}
+
+.m-app .cartoon {
+  grid-area: art;
+  align-self: end;
+  width: 100%;
+  max-width: 230px;
+  height: auto;
+  aspect-ratio: 420 / 201;
+}
+
+.m-app .balloon {
+  grid-area: balloon;
+  justify-self: start;
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: 26px;
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.m-app .balloon::after {
+  border-radius: 23px;
+}
+
+/* The tail points down at the couple, who now sit under the balloon. */
+.m-app .balloon::before {
+  left: 30px;
+  top: auto;
+  bottom: -20px;
+  transform: rotate(-90deg);
+}
+
+/* A longer question wraps inside the balloon rather than running off the phone. */
+.m-app .balloon {
+  max-width: 100%;
+}
+
+.m-app .wordmark,
+.m-app .ask.long .wordmark {
+  font-size: clamp(15px, 5.2vw, 30px);
+  line-height: 1.08;
+  white-space: normal;
+  text-wrap: balance;
+}
+
+.m-app .slot {
+  grid-area: slot;
+  justify-self: center;
+  min-height: 56px;
+  padding-bottom: 6px;
+}
+
+.m-app .calculate {
+  min-height: 48px;
+  font-size: 20px;
+  padding: 8px 18px;
+}
+
+.m-app .answer,
+.m-app .ask.long .answer {
+  font-size: clamp(28px, 8.4vw, 44px);
+}
+
+.menu-button {
+  grid-area: menu;
+  min-height: 44px;
+  padding: 6px 14px;
+  background: #fff;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.menu-button:active {
+  background: var(--sun);
+}
+
+/* ---- Page ------------------------------------------------------------------ */
+
+.m-main {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 720px;
+  margin: 0 auto;
+  /* The bottom leaves room for the Calculate bar. */
+  padding: 12px max(12px, env(safe-area-inset-right)) calc(92px + env(safe-area-inset-bottom))
+    max(12px, env(safe-area-inset-left));
+}
+
+.m-app .tiles {
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 0;
+}
+
+.m-app .tile {
+  padding: 8px 11px 9px;
+  border-radius: 14px;
+}
+
+.m-app .tile-label,
+.m-app .tile-sub {
+  font-size: 13px;
+  line-height: 1.25;
+}
+
+.m-app .tile-value {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.3;
+}
+
+/* The smallest phones: "Until 2041" still fits on one line. */
+@media (max-width: 359px) {
+  .m-app .tile-value {
+    font-size: 19px;
+  }
+}
+
+@media (min-width: 640px) {
+  .m-app .tiles {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.m-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.m-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 10px 10px 14px;
+}
+
+.m-card-head h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.m-card-note {
+  margin: 0;
+  padding: 0 14px 14px;
+  color: var(--ink-2);
+  font-size: 14.5px;
+}
+
+.m-app .notes {
+  margin: 0 4px;
+  text-align: center;
+}
+
+/* Segmented controls fill their row; every choice is a full-size target. */
+.m-app .segmented {
+  display: flex;
+  border-radius: 10px;
+}
+
+/* Each choice is as wide as its words need, and they share what's left. */
+.m-app .segmented button {
+  flex: 1 1 auto;
+  min-height: 40px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  font-size: 14.5px;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+/* The longest labels may wrap on the narrowest phones. */
+.m-dollars .segmented button {
+  white-space: normal;
+}
+
+/* ---- Chart card ----------------------------------------------------------- */
+
+.m-chart-card {
+  padding: 10px 0;
+}
+
+.m-chart-card > .segmented,
+.m-dollars {
+  margin: 0 10px;
+}
+
+.m-chart .panel-head {
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px 0;
+  margin-bottom: 6px;
+}
+
+.m-chart .panel-head h3 {
+  font-size: 16px;
+}
+
+.m-chart .legend {
+  gap: 2px 12px;
+  font-size: 13.5px;
+}
+
+/* A sideways drag picks a year; up and down still scrolls the page. */
+.m-chart .chart-svg,
+.m-touch {
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.m-touch {
+  fill: transparent;
+  cursor: ew-resize;
+}
+
+/* Gridline labels sit on the plot, so they get a white edge to read over bars. */
+.m-tick {
+  font-size: 12.5px;
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 3.5px;
+  stroke-linejoin: round;
+}
+
+.m-mark {
+  stroke: var(--ink-2);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  shape-rendering: crispEdges;
+}
+
+.m-mark.critical {
+  stroke: var(--critical);
+  stroke-width: 1.5;
+}
+
+.m-axis-critical {
+  fill: var(--ink);
+  font-weight: 800;
+}
+
+.m-cursor {
+  pointer-events: none;
+}
+
+.m-cursor line {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+
+.m-pill {
+  fill: var(--ink);
+}
+
+.m-pill-text {
+  fill: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.m-grip {
+  fill: #fff;
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.m-grip-arrows {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The picked year's numbers, in the page under the chart. A steady height
+   keeps what's below from jumping as years with more or fewer lines go by. */
+.tooltip.docked {
+  position: static;
+  z-index: auto;
+  min-height: 232px;
+  margin: 2px 0 10px;
+  padding: 10px 14px 0;
+  border: none;
+  border-top: 1px solid var(--grid);
+  border-radius: 0;
+  box-shadow: none;
+  font-size: 15px;
+  pointer-events: auto;
+}
+
+.m-chart-card .m-chart:has(.tt-group-label:only-of-type) .tooltip.docked {
+  min-height: 0;
+}
+
+.docked .tt-head strong {
+  font-size: 18px;
+}
+
+/* Name on the left, amount on the right. */
+.docked .tt-row {
+  grid-template-columns: 12px minmax(0, 1fr) auto;
+  padding: 2px 0;
+}
+
+.docked .tt-label {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.docked .tt-value {
+  grid-column: 3;
+  grid-row: 1;
+  min-width: 0;
+}
+
+.docked .tt-sub {
+  font-size: 13.5px;
+}
+
+/* Tables scroll both ways inside the card, with the year (or the row's name)
+   and the column heads held in place. */
+.m-chart-card .table-wrap {
+  max-height: 62vh;
+  max-height: 62dvh;
+  margin: 10px 0;
+  border-block: 1px solid var(--grid);
+}
+
+.m-chart-card th:first-child,
+.m-chart-card td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--surface);
+  box-shadow: 1px 0 0 var(--grid);
+}
+
+.m-chart-card thead th:first-child {
+  z-index: 2;
+}
+
+/* ---- Your numbers: rows that open ----------------------------------------- */
+
+.m-numbers .rail-inner {
+  padding: 0;
+}
+
+.m-numbers .editing-note {
+  padding: 8px 14px;
+  border-top: 1px solid var(--border);
+  border-bottom: none;
+  font-size: 13.5px;
+}
+
+.m-row,
+.m-item-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 12px 8px 14px;
+  border: none;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.m-row {
+  border-top: 1px solid var(--border);
+}
+
+.m-row:active,
+.m-item-head:active {
+  background: var(--hover);
+}
+
+.m-row-title,
+.m-item-head .item-title {
+  flex: 1;
+  min-width: 0;
+  font-weight: 800;
+}
+
+.m-row-value {
+  color: var(--ink-2);
+  font-size: 14.5px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.m-chevron {
+  flex: none;
+  width: 14px;
+  color: var(--ink-2);
+  font-size: 22px;
+  line-height: 1;
+  text-align: center;
+  transition: transform 0.15s;
+}
+
+/* ---- A section's editor: full screen, result pinned on top ----------------- */
+
+.sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  background: var(--page);
+  outline: none;
+  animation: m-slide-in 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes m-slide-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+/* The top never scrolls: it isn't inside the part that does. It wears the
+   header's wall, so the editor still looks like the same comic. */
+.sheet-top {
+  flex: none;
+  padding: env(safe-area-inset-top) max(10px, env(safe-area-inset-right)) 0
+    max(10px, env(safe-area-inset-left));
+  border-bottom: 3px solid var(--ink);
+  background-color: var(--sun);
+  background-image: radial-gradient(#f8b71c 2.3px, transparent 2.8px);
+  background-size: 12px 12px;
+}
+
+/* The buttons keep their size; a long title takes two lines between them. */
+.sheet-bar {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+}
+
+.sheet-bar h2,
+.menu-head h2 {
+  margin: 0;
+  font: 400 21px / 1.1 var(--pop);
+  text-align: center;
+  text-wrap: balance;
+}
+
+.sheet-back,
+.sheet-done {
+  min-height: 44px;
+  padding: 6px 12px;
+  background: #fff;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  font-size: 16px;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.sheet-back {
+  justify-self: start;
+}
+
+.sheet-done {
+  justify-self: end;
+}
+
+.sheet-back:active,
+.sheet-done:active {
+  background: var(--sun);
+}
+
+.peek {
+  padding: 0 0 10px;
+}
+
+.peek-row {
+  display: grid;
+  grid-template-columns: auto minmax(56px, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 12px;
+  background: #fff;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+}
+
+.peek-stat {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  line-height: 1.2;
+}
+
+.peek-stat span {
+  color: var(--ink-2);
+  font-size: 12.5px;
+}
+
+.peek-stat strong {
+  font-size: 19px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.peek-stat.end {
+  text-align: right;
+}
+
+/* Tall enough to read the shape of the line while a slider moves. */
+.peek svg {
+  display: block;
+  width: 100%;
+  height: 84px;
+  overflow: visible;
+}
+
+/* A short phone keeps the smaller graph, so a field still shows above the keyboard. */
+@media (max-height: 600px) {
+  .peek svg {
+    height: 44px;
+  }
+}
+
+.peek-area {
+  fill: var(--s-investments);
+  fill-opacity: 0.2;
+}
+
+.peek-line,
+.peek-zero,
+.peek-mark {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+
+.peek-line {
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.peek-zero {
+  stroke: var(--axis);
+  stroke-width: 1;
+}
+
+.peek-mark {
+  stroke: var(--ink-2);
+  stroke-width: 1;
+  stroke-dasharray: 2 2;
+}
+
+.peek-mark.critical {
+  stroke: var(--critical);
+  stroke-width: 2;
+  stroke-dasharray: none;
+}
+
+/* The fields scroll under the pinned top. The tall bottom padding lets the
+   last field rise above the phone's keyboard. */
+.sheet-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 16px max(16px, env(safe-area-inset-right)) calc(40vh + env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left));
+}
+
+.sheet .section-body {
+  gap: 16px;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 0;
+}
+
+.sheet .field {
+  scroll-margin-block: 16px;
+}
+
+.sheet .field > label {
+  font-size: 15px;
+}
+
+.sheet .input-wrap {
+  height: 48px;
+  padding: 0 12px;
+  border-radius: 10px;
+}
+
+.sheet .hint,
+.sheet .mix {
+  font-size: 13.5px;
+}
+
+.sheet .row-2 {
+  align-items: start;
+  gap: 12px;
+}
+
+.sheet .check {
+  min-height: 44px;
+  gap: 10px;
+}
+
+.sheet .check input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+
+.sheet .person {
+  gap: 16px;
+}
+
+.sheet .add {
+  align-self: stretch;
+  min-height: 48px;
+  border: 2px dashed var(--axis);
+  border-radius: 12px;
+  font-weight: 800;
+}
+
+/* Sliders: a thick track and a thumb big enough for a thumb. */
+.sheet .slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 34px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.sheet .slider::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(to right, var(--accent) var(--fill, 0%), var(--axis) var(--fill, 0%));
+}
+
+.sheet .slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 28px;
+  height: 28px;
+  margin-top: -10px;
+  border: 2.5px solid var(--ink);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+.sheet .slider::-moz-range-track {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--axis);
+}
+
+.sheet .slider::-moz-range-progress {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--accent);
+}
+
+.sheet .slider::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border: 2.5px solid var(--ink);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+/* An account, loan and so on: a row that opens in place. */
+.sheet .m-item {
+  padding: 0;
+  overflow: hidden;
+  background: var(--surface);
+  border-radius: 12px;
+}
+
+.m-item.open .m-chevron {
+  transform: rotate(90deg);
+}
+
+.m-item .item-grid {
+  gap: 14px;
+  padding: 4px 14px 14px;
+}
+
+.m-remove {
+  min-height: 44px;
+  margin-top: 4px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: none;
+  color: var(--ink-2);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.m-remove:active {
+  color: var(--critical);
+  border-color: var(--critical);
+}
+
+/* ---- The menu: save, open, start over -------------------------------------- */
+
+.menu-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+}
+
+.menu-layer[hidden] {
+  display: none;
+}
+
+.menu-shade {
+  position: absolute;
+  inset: 0;
+  background: rgba(11, 11, 11, 0.45);
+  animation: m-fade-in 0.2s ease-out;
+}
+
+.menu-sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 10px max(16px, env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left));
+  background: var(--surface);
+  border: 3px solid var(--ink);
+  border-bottom: none;
+  border-radius: 20px 20px 0 0;
+  outline: none;
+  animation: m-rise 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes m-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes m-rise {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+.menu-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 10px;
+}
+
+.menu-sheet .actions,
+.menu-sheet .confirm {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 0;
+}
+
+.menu-sheet .actions button {
+  min-height: 50px;
+  border-radius: 12px;
+  font-size: 16px;
+}
+
+.menu-sheet .confirm-text {
+  padding: 4px 0;
+  font-size: 16px;
+}
+
+/* ---- Calculate, wherever you are ------------------------------------------- */
+
+.m-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px max(14px, env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom))
+    max(14px, env(safe-area-inset-left));
+  border-top: 3px solid var(--ink);
+  background-color: var(--sun);
+  background-image: radial-gradient(#f8b71c 2.3px, transparent 2.8px);
+  background-size: 12px 12px;
+  transform: translateY(110%);
+  transition: transform 0.25s ease;
+}
+
+.m-bar.show {
+  transform: none;
+}
+
+.m-bar:has(.yes) {
+  background-color: #7fd35b;
+  background-image: radial-gradient(#52ac3f 2.3px, transparent 2.8px);
+}
+
+.m-bar:has(.no) {
+  background-color: var(--tom);
+  background-image: radial-gradient(#c83226 2.3px, transparent 2.8px);
+}
+
+.m-bar-ask,
+.m-bar-answer {
+  margin: 0;
+}
+
+/* The question can be long ("Can We Quit at 65 and 73?"): it takes two lines. */
+.m-bar-ask {
+  flex: 1;
+  min-width: 0;
+  font: 400 19px / 1.1 var(--pop);
+  text-wrap: balance;
+}
+
+.m-bar .calculate {
+  flex: none;
+}
+
+/* A message that shows for a few seconds ("Fill in a birthday…"), above the bar. */
+.m-notice {
+  position: fixed;
+  left: 50%;
+  bottom: calc(88px + env(safe-area-inset-bottom));
+  z-index: 21;
+  width: max-content;
+  max-width: calc(100% - 28px);
+  margin: 0;
+  padding: 10px 14px;
+  transform: translateX(-50%);
+  background: var(--ink);
+  border-radius: 12px;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.m-bar-answer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  min-height: 48px;
+  align-content: center;
+  padding: 2px 12px;
+  background: #fff;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  font-weight: 700;
+}
+
+.m-bar-answer strong {
+  font: 400 22px / 1.1 var(--pop);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet,
+  .menu-sheet,
+  .menu-shade {
+    animation: none;
+  }
+  .m-bar,
+  .m-chevron {
+    transition: none;
+  }
+}

@@ -367,7 +367,7 @@ export function ProjectionChart({ plan, projection, dollars }: Props) {
 }
 
 /** The age shown on the axis: the first person's, or the survivor's. */
-function primaryAge(r: YearRow): string {
+export function primaryAge(r: YearRow): string {
   return String(r.ages.p1 ?? r.ages.p2 ?? "");
 }
 
@@ -460,7 +460,7 @@ function Markers({
  * One year's stacked bar, growing up from zero or down from zero. Segments are
  * separated by a 2px gap; only the outer end is rounded.
  */
-function StackedBar({
+export function StackedBar({
   y,
   left,
   width,
