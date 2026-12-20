@@ -129,9 +129,13 @@ export function project(plan: Plan, startYear = defaultStartYear()): Projection 
     }
     const alive = ids.filter((id) => ages[id] !== null);
 
-    // A survivor inherits the accounts (spousal rollover).
+    // A survivor inherits the accounts (spousal rollover). What was paid into
+    // them came from the one who died, so it stops.
     for (const acc of accounts) {
-      if (acc.owner !== "joint" && ages[acc.owner] === null) acc.owner = alive[0];
+      if (acc.owner !== "joint" && ages[acc.owner] === null) {
+        acc.owner = alive[0];
+        acc.contribution = 0;
+      }
     }
     const ageOf = (id: PersonId) => ages[id] ?? 0;
 
@@ -509,19 +513,21 @@ function buildMilestones(
   for (const id of ids) {
     const p = plan.people[id];
     const who = solo ? "" : `${p.name}: `;
+    // Only what happens in their lifetime.
+    const inLife = (y: number) => inRange(y) && y - p.birthYear <= p.lifeExpectancy;
     const retire = p.birthYear + p.retireAge;
-    if (p.salary > 0 && inRange(retire)) {
+    if (p.salary > 0 && inLife(retire)) {
       out.push({ year: retire, label: `${who}Retires`, kind: "retire" });
     }
     const ss = p.birthYear + ssClaimAgeOf(p);
-    if (p.ssMonthly > 0 && inRange(ss)) {
+    if (p.ssMonthly > 0 && inLife(ss)) {
       out.push({ year: ss, label: `${who}Social Security starts`, kind: "ss" });
     }
     const ownsPretax = plan.accounts.some(
       (acc) => acc.type === "traditional" && effectiveOwner(plan, acc) === id,
     );
     const rmd = p.birthYear + rmdStartAge(p.birthYear);
-    if (ownsPretax && inRange(rmd)) {
+    if (ownsPretax && inLife(rmd)) {
       out.push({ year: rmd, label: `${who}RMDs start`, kind: "rmd" });
     }
   }

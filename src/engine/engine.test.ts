@@ -389,4 +389,23 @@ describe("projection", () => {
     const ratio = firstSolo.income.socialSecurity / firstSolo.inflationIndex;
     expect(ratio).toBeCloseTo(3_100 * 12, 0);
   });
+
+  it("stops paying into an account once its owner has died", () => {
+    const plan = examplePlan();
+    // You retired at 60 and die after 2030; your spouse works until 2047.
+    plan.people.p1 = { ...plan.people.p1, birthYear: 1960, retireAge: 60, lifeExpectancy: 70 };
+    plan.people.p2 = { ...plan.people.p2, birthYear: 1980, retireAge: 67 };
+    const firstSolo = project(plan, 2026).rows.find((r) => r.ages.p1 === null)!;
+    // Only the spouse's own 403(b) is still paid into, not your 401(k).
+    expect(firstSolo.contributions / firstSolo.inflationIndex).toBeCloseTo(15_000, 0);
+  });
+
+  it("lists only what happens in each person's lifetime", () => {
+    const plan = examplePlan();
+    plan.people.p1.lifeExpectancy = 66; // dies before Social Security at 67 and RMDs at 75
+    const labels = project(plan, 2026).milestones.map((m) => m.label);
+    expect(labels).toContain("You: Retires");
+    expect(labels).not.toContain("You: Social Security starts");
+    expect(labels).not.toContain("You: RMDs start");
+  });
 });
