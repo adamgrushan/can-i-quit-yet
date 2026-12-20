@@ -560,9 +560,9 @@ button {
   }
 }
 
-/* Confetti falls and they dance. */
+/* Confetti keeps falling: each piece starts over at the top. */
 .play .cz-cf {
-  animation: cz-fall var(--t, 2.6s) cubic-bezier(0.35, 0.55, 0.6, 1) calc(var(--cut) + var(--d, 0s)) both;
+  animation: cz-fall var(--t, 2.6s) linear calc(var(--cut) + var(--d, 0s)) infinite both;
 }
 
 @keyframes cz-fall {
@@ -634,29 +634,46 @@ button {
   }
 }
 
-/* The sulk (people only, pivoting at their feet so they stay on the floor):
-   a deep slump over the walker with a sag partway, heads hanging, then slow
-   sighs that keep going. */
-.play .cz-droop {
-  animation: cz-droop 1.6s ease-in-out calc(var(--cut) + 0.3s) both;
+/* The sulk: the torso and head hunch over the walker from the hips (arms
+   and legs stay, so hands stay on the handles and feet on the floor), heads
+   hang, then slow sighs keep going. */
+.cz-hunch,
+.cz-sigh {
+  transform-box: fill-box;
 }
 
-.play .cz-droop.cz-b {
+.cz-hunch-him {
+  transform-origin: 28% 98%;
+}
+
+.cz-hunch-her {
+  transform-origin: 30% 98%;
+}
+
+.cz-sigh {
+  transform-origin: 30% 100%;
+}
+
+.play .cz-droop .cz-hunch {
+  animation: cz-hunch 1.6s ease-in-out calc(var(--cut) + 0.3s) both;
+}
+
+.play .cz-droop.cz-b .cz-hunch {
   animation-delay: calc(var(--cut) + 0.5s);
 }
 
-@keyframes cz-droop {
+@keyframes cz-hunch {
   0% {
     transform: none;
   }
   45% {
-    transform: rotate(10deg) scaleY(0.86);
+    transform: rotate(9deg);
   }
   60% {
-    transform: rotate(8deg) scaleY(0.9);
+    transform: rotate(6deg);
   }
   100% {
-    transform: rotate(12deg) scaleY(0.83);
+    transform: rotate(8deg);
   }
 }
 
@@ -682,15 +699,15 @@ button {
 
 @keyframes cz-hang {
   to {
-    transform: rotate(20deg);
+    transform: rotate(24deg);
   }
 }
 
-.play .cz-droop > .cz-body {
+.play .cz-droop .cz-sigh {
   animation: cz-sigh 2.8s ease-in-out calc(var(--cut) + 2.1s) infinite;
 }
 
-.play .cz-droop.cz-b > .cz-body {
+.play .cz-droop.cz-b .cz-sigh {
   animation-delay: calc(var(--cut) + 2.6s);
 }
 
@@ -707,34 +724,23 @@ button {
   }
 }
 
-/* The monitor's chart goes down and the clock ticks. */
+/* The monitor's chart keeps going down: it draws, holds, and starts over. */
 .cz-line {
   stroke-dasharray: 1;
   stroke-dashoffset: 0;
 }
 
 .play .cz-line {
-  animation: cz-draw 1.8s ease-in calc(var(--cut) + 0.4s) both;
+  animation: cz-draw 2.6s ease-in calc(var(--cut) + 0.4s) infinite both;
 }
 
 @keyframes cz-draw {
-  from {
+  0% {
     stroke-dashoffset: 1;
   }
-}
-
-.cz-tick {
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
-.play .cz-tick {
-  animation: cz-tick 6s steps(12) calc(var(--cut) + 0.2s) both;
-}
-
-@keyframes cz-tick {
-  to {
-    transform: rotate(360deg);
+  70%,
+  100% {
+    stroke-dashoffset: 0;
   }
 }
 

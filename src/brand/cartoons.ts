@@ -115,9 +115,12 @@ function him(): Side {
   let s = L("M20,-152 L36,-122 L66,-115", A.hisTop2, 13) + C(68, -115, 6, A.skin);
   s += L("M-2,-90 L-8,-48 L-12,-14", A.pants, 19) + L("M-22,-5 L-2,-5", A.shoe, 11);
   s += L("M4,-90 L12,-48 L14,-14", A.pants, 19) + L("M6,-5 L28,-5", A.shoe, 11);
+  // Sulking moves the torso and head (.cz-hunch); arms and legs stay, so his
+  // hands stay on the walker's handles.
+  s += `<g class="cz-hunch cz-hunch-him"><g class="cz-sigh">`;
   s += S("M-14,-86 C-22,-118 -12,-158 12,-168 C30,-174 42,-160 40,-142 C38,-122 30,-102 20,-86 Z", A.hisTop);
   for (const [x, y] of [[34, -140], [32, -124], [27, -108]]) s += `<circle cx="${x}" cy="${y}" r="2.2" fill="${INK}"/>`;
-  s += `<g class="cz-head cz-head-him">${L("M28,-164 L36,-174", A.skin, 11) + hisHead()}</g>`;
+  s += `<g class="cz-head cz-head-him">${L("M28,-164 L36,-174", A.skin, 11) + hisHead()}</g></g></g>`;
   return { walkers, person: s + L("M24,-150 L42,-120 L70,-112", A.hisTop, 13) + C(72, -112, 6.5, A.skin) };
 }
 
@@ -132,8 +135,9 @@ function her(): Side {
   let s = L("M18,-134 L31,-108 L56,-103", A.herTop2, 11) + C(58, -103, 5.5, A.skin2);
   s += L("M-2,-50 L-6,-13", A.skin2, 9) + L("M-15,-4.5 L-1,-4.5", A.shoe, 9) + L("M6,-50 L12,-13", A.skin2, 9) + L("M6,-4.5 L22,-4.5", A.shoe, 9);
   s += S("M-12,-90 L22,-90 L31,-47 Q8,-41 -21,-47 Z", A.dress);
+  s += `<g class="cz-hunch cz-hunch-her"><g class="cz-sigh">`;
   s += S("M-13,-86 C-18,-112 -8,-138 12,-146 C26,-151 34,-140 32,-126 C30,-110 26,-98 22,-86 Z", A.herTop);
-  s += `<g class="cz-head cz-head-her">${L("M24,-144 L30,-152", A.skin2, 9) + herHead()}</g>`;
+  s += `<g class="cz-head cz-head-her">${L("M24,-144 L30,-152", A.skin2, 9) + herHead()}</g></g></g>`;
   return { walkers, person: s + L("M20,-132 L34,-106 L60,-100", A.herTop, 11) + C(62, -100, 5.5, A.skin2) };
 }
 
@@ -340,22 +344,18 @@ function yesScene() {
 
 /**
  * Not yet: the couch slides off as the office slides in. Then the monitor's
- * chart goes down, the clock ticks, and they sulk: slump, heads hang, sigh.
+ * chart keeps going down, and they sulk: hunch over, heads hang, sigh.
  */
 function noScene() {
-  let office = `<circle cx="220" cy="62" r="30" fill="#fff" stroke="${INK}" stroke-width="3.5"/>`;
-  for (let i = 0; i < 12; i++) {
-    const a = (i * Math.PI) / 6;
-    office += `<circle cx="${(220 + 23 * Math.cos(a)).toFixed(1)}" cy="${(62 + 23 * Math.sin(a)).toFixed(1)}" r="1.6" fill="${INK}"/>`;
-  }
-  office +=
-    `<path d="M220,62 L233,69" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>` +
-    `<g transform="translate(220 62)"><g class="cz-tick"><circle r="27" fill="none"/><path d="M0,5 V-22" stroke="#ef4b3c" stroke-width="2.5" stroke-linecap="round"/></g></g>` +
-    `<circle cx="220" cy="62" r="3" fill="${INK}"/>` +
-    `<rect x="300" y="176" width="134" height="14" fill="#c98a4e" stroke="${INK}" stroke-width="3"/><path d="M310,190 V262 M424,190 V262" stroke="${INK}" stroke-width="4"/>` +
+  // The desk, monitor and plant, drawn at their old size, then made 1.25x
+  // bigger from the floor (y 268) and moved 30 closer to the couple.
+  const office =
+    `<g transform="translate(270 268) scale(1.25) translate(-300 -268)">` +
+    `<rect x="300" y="176" width="134" height="14" fill="#c98a4e" stroke="${INK}" stroke-width="3"/><path d="M310,190 V268 M424,190 V268" stroke="${INK}" stroke-width="4"/>` +
     `<rect x="340" y="110" width="80" height="54" rx="4" fill="#3ba3e0" stroke="${INK}" stroke-width="3"/><path d="M380,164 V176" stroke="${INK}" stroke-width="4"/>` +
     `<polyline class="cz-line" pathLength="1" points="350,122 364,128 378,125 392,142 410,154" fill="none" stroke="#ef4b3c" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>` +
-    `<path d="M308,176 L311,160 H327 L330,176 Z" fill="#ef4b3c" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M319,160 C315,146 305,146 302,156 M319,160 C324,146 334,148 336,158" fill="none" stroke="#2e8b57" stroke-width="3.5" stroke-linecap="round"/>`;
+    `<path d="M308,176 L311,160 H327 L330,176 Z" fill="#ef4b3c" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M319,160 C315,146 305,146 302,156 M319,160 C324,146 334,148 336,158" fill="none" stroke="#2e8b57" stroke-width="3.5" stroke-linecap="round"/>` +
+    `</g>`;
   const frame = reframe("no");
   return (
     `<g transform="${frame}"><g class="cz-office">${office}</g></g>` +
